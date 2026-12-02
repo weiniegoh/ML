@@ -1,4 +1,5 @@
 import random
+import time
 from html import escape
 from pathlib import Path
 from zipfile import BadZipFile
@@ -14,10 +15,8 @@ from matplotlib.text import Text
 import numpy as np
 import pandas as pd
 import streamlit as st
-import streamlit.components.v1 as components
 
 from campus_environment import make_env
-from campus_player import build_player_html, build_world, reward_rows
 
 
 MODEL_FILES = {
@@ -28,7 +27,9 @@ MODEL_FILES = {
 }
 RANDOM_BASELINE = "Random baseline"
 BASE_DIR = Path(__file__).resolve().parent
-PLAYER_HEIGHT = 760          # height (px) of the live tracking player
+FRAMES_PER_STEP = 4
+FRAME_DELAY = 0.14
+STEP_PAUSE = 0.35
 
 st.set_page_config(page_title="TAR UMT Campus Delivery", page_icon="🤖", layout="wide")
 
@@ -267,6 +268,20 @@ def render_battery(container, remaining, capacity, heading="Robot battery"):
     )
 
 
+def render_delivery_status(container, location, status, weather, time_of_day, step, score):
+    container.markdown(
+        f"""
+        <div class="delivery-state">
+            <div class="meta">Robot location</div>
+            <div class="place">{escape(location)}</div>
+            <div class="event">{escape(status)}</div>
+            <div class="meta">Step {step} · {score:+} pts · {escape(weather)} · {escape(time_of_day)}</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
 @st.cache_resource(show_spinner=False)
 def load_table(path, modified_ns):
     """Cache a model until its file is replaced."""
@@ -309,6 +324,10 @@ def choose_action(env, state, table, rng):
     if best.size == 0:
         raise ValueError("The policy contains invalid scores for this state.")
     return valid[int(rng.choice(best.tolist()))]
+
+
+def interpolate(a, b, progress):
+    return tuple(start + (end - start) * progress for start, end in zip(a, b))
 
 
 def round_box(x, y, width, height, radius, color, border, line_width=1.2):
@@ -406,7 +425,6 @@ def place_icon(ax, icon, xy, offset, order):
 
 
 def draw_map(env, start, target, path, robot_xy, pedestrians=(), cars=(), rainy=False):
-    """Static 2D map used for the order preview."""
     fig, ax = plt.subplots(figsize=(12.4, 7.6), facecolor="#f0f7f6")
     ground = "#dcebf0" if rainy else "#dcead1"
     ax.set_facecolor(ground)
@@ -578,11 +596,7 @@ def show_log(slot, rows, compact=False):
     slot.markdown(f'<ul class="activity-list">{"".join(events)}</ul>', unsafe_allow_html=True)
 
 
-def run_episode(env, mission, table):
-    """
-    Run one complete delivery instantly (no sleeping, no drawing) and record every step.
-    The browser player (campus_player.py) animates the recorded steps smoothly.
-    """
+def simulate(env, mission, table, map_slot, battery_slot, log_slot, detail_slot, obstacle_slot):
     order = mission["order"]
     start, target = order["start"], order["target"]
     state, info = env.reset(seed=mission["seed"], options=order)
@@ -591,22 +605,25 @@ def run_episode(env, mission, table):
     capacity = info["battery_capacity"]
     battery = initial_battery
     path = [start]
-    records, frames = [], []
+    records = []
     score = 0
     rain_violations = 0
     retreats = 0
     terminated = truncated = False
     rainy = env.current_weather == 1
-    init = {
-        "ped": [int(n) for n in env.pedestrian_positions],
-        "car": [int(n) for n in env.car_positions],
-        "traffic": info["traffic_str"], "battery": int(initial_battery),
-    }
+    pedestrians, cars = obstacle_coordinates(env)
+    show_map(map_slot, env, start, target, path, env.node_coords[start], pedestrians, cars, rainy)
+    render_battery(battery_slot, battery, capacity)
+    show_log(log_slot, records)
+    obstacle_slot.caption(obstacle_status(env))
+    render_delivery_status(
+        detail_slot, env.node_names[start], "Dispatched", info["weather_str"],
+        info["time_of_day_str"], 0, score,
+    )
 
     while not (terminated or truncated):
         previous_node, previous_battery = state[0], battery
-        old_pedestrians = [int(n) for n in env.pedestrian_positions]
-        old_cars = [int(n) for n in env.car_positions]
+        old_pedestrians, old_cars = pedestrians, cars
         action = choose_action(env, state, table, rng)
         state, reward, terminated, truncated, info = env.step(action)
         current_node = state[0]
@@ -630,20 +647,30 @@ def run_episode(env, mission, table):
             "Traffic": info["traffic_str"],
             "Rain Violation": info["rain_violation"],
         })
-        blocked = info.get("blocked_node")
-        frames.append({
-            "step": int(env.steps), "from": int(previous_node), "to": int(current_node),
-            "outcome": outcome, "reward": int(round(reward)), "score": int(round(score)),
-            "battery": int(battery), "traffic": info["traffic_str"],
-            "rainViolation": bool(info["rain_violation"]),
-            "blocked": None if blocked is None else int(blocked),
-            "pedFrom": old_pedestrians, "pedTo": [int(n) for n in env.pedestrian_positions],
-            "carFrom": old_cars, "carTo": [int(n) for n in env.car_positions],
-        })
+        pedestrians, cars = obstacle_coordinates(env)
+        frames = FRAMES_PER_STEP if mission["animate"] else 1
+        for frame in range(1, frames + 1):
+            progress = frame / frames
+            robot_xy = interpolate(env.node_coords[previous_node], env.node_coords[current_node], progress)
+            ped_xy = [interpolate(a, b, progress) for a, b in zip(old_pedestrians, pedestrians)]
+            car_xy = [interpolate(a, b, progress) for a, b in zip(old_cars, cars)]
+            show_map(map_slot, env, start, target, path, robot_xy, ped_xy, car_xy, rainy)
+            if frame < frames:
+                time.sleep(FRAME_DELAY)
+
         if current_node != previous_node:
             path.append(current_node)
 
-    pedestrians, cars = obstacle_coordinates(env)
+        render_delivery_status(
+            detail_slot, env.node_names[current_node], step_label(records[-1]),
+            info["weather_str"], info["time_of_day_str"], env.steps, score,
+        )
+        render_battery(battery_slot, battery, capacity)
+        show_log(log_slot, records, compact=True)
+        obstacle_slot.caption(obstacle_status(env))
+        if mission["animate"] and not (terminated or truncated):
+            time.sleep(STEP_PAUSE)
+
     return {
         "outcome": outcome, "score": score, "records": records, "path": path,
         "battery": battery, "capacity": capacity, "initial_battery": initial_battery,
@@ -651,7 +678,6 @@ def run_episode(env, mission, table):
         "weather": info["weather_str"], "time_of_day": info["time_of_day_str"],
         "rain_violations": rain_violations, "retreats": retreats,
         "obstacle_status": obstacle_status(env),
-        "frames": frames, "init": init,
     }
 
 
@@ -670,13 +696,13 @@ def dispatch(start, target, food, weather, time_of_day, model, animate):
         "seed": random.randrange(2**32),
     }
     st.session_state.campus_result = None
-    st.session_state.campus_run = st.session_state.get("campus_run", 0) + 1
+    st.session_state.campus_success_popup = False
     navigate("tracking")
 
 
 def replay():
     st.session_state.campus_result = None
-    st.session_state.campus_run = st.session_state.get("campus_run", 0) + 1   # forces the player to reload
+    st.session_state.campus_success_popup = False
     navigate("tracking")
 
 
@@ -778,32 +804,47 @@ elif page == "tracking":
 
     hero("Track your delivery", f'{order["food"]} · {model}', order_id)
     route_strip(st, env.node_names[start], env.node_names[target])
-
-    # Results saved by an older version of the app have no recorded frames: run them again.
-    if result is not None and "frames" not in result:
-        result = None
+    map_col, status_col = st.columns([1.55, 1], gap="large")
+    with map_col:
+        with st.container(border=True, key="tracking_map"):
+            section_heading(st, "Campus map")
+            map_slot = st.empty()
+            with st.expander("Campus traffic"):
+                obstacle_slot = st.empty()
+    with status_col:
+        with st.container(border=True, key="tracking_status"):
+            section_heading(st, "Delivery status")
+            detail_slot = st.empty()
+            battery_slot = st.empty()
+            section_heading(st, "Recent activity")
+            log_slot = st.empty()
 
     if result is None:
         try:
             table = model_table(model, env)
-            result = run_episode(env, mission, table)
+            result = simulate(
+                env, mission, table, map_slot, battery_slot, log_slot, detail_slot, obstacle_slot
+            )
         except ValueError as exc:
             st.error(str(exc))
             st.stop()
         st.session_state.campus_result = result
+        st.session_state.campus_success_popup = result["outcome"] == "goal"
+        st.rerun()
 
-    meta = {
-        "orderId": order_id, "food": order["food"], "model": model,
-        "startId": int(start), "targetId": int(target), "capacity": int(result["capacity"]),
-        "weather": result["weather"], "tod": result["time_of_day"],
-        "rewards": reward_rows(env), "run": st.session_state.get("campus_run", 0),
-    }
-    components.html(
-        build_player_html(build_world(env), result, meta, PLAYER_HEIGHT),
-        height=PLAYER_HEIGHT + 6,
+    last = result["records"][-1]
+    show_map(
+        map_slot, env, start, target, result["path"], env.node_coords[result["path"][-1]],
+        result["pedestrians"], result["cars"], result["rainy"],
     )
-    st.caption("Switch between God view, Isometric and Follow robot above the map. "
-               "Keys: 1 / 2 / 3 change the camera, Space pauses. The result appears when the delivery ends.")
+    render_battery(battery_slot, result["battery"], result["capacity"], "Battery at finish")
+    render_delivery_status(
+        detail_slot, last["To"], OUTCOME_LABELS[result["outcome"]],
+        result["weather"], result["time_of_day"], len(result["records"]), result["score"],
+    )
+    obstacle_slot.caption(result.get("obstacle_status", ""))
+    show_log(log_slot, result["records"], compact=True)
+    result_callout(result)
 
     first, second, third = st.columns(3)
     first.button("View delivery summary", type="primary", on_click=navigate,
@@ -811,6 +852,19 @@ elif page == "tracking":
     second.button("Replay order", on_click=replay, key="tracking_replay", use_container_width=True)
     with third:
         export_log(result, model, "tracking_csv")
+
+    if st.session_state.pop("campus_success_popup", False) and hasattr(st, "dialog"):
+        @st.dialog("Delivery complete")
+        def show_delivery_success():
+            st.write(f'{order["food"]} arrived at {env.node_names[target]}.')
+            render_battery(st, result["battery"], result["capacity"], "Battery at finish")
+            if st.button(
+                "Open delivery summary", key="success_summary", on_click=navigate,
+                args=("summary",), use_container_width=True,
+            ):
+                st.rerun()
+
+        show_delivery_success()
 
 elif page == "summary":
     order = mission["order"]
