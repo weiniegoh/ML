@@ -150,28 +150,71 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
 .brand-main {color:#162e3e;font-weight:770;line-height:1.15;font-size:1.04rem;}
 .brand-campus {color:#536b78;font-size:.75rem;}
 .hero {
-    position:relative;overflow:hidden;isolation:isolate;margin:.5rem 0 .8rem;
-    padding:clamp(1.25rem,2.7vw,2.05rem);
-    border-radius:20px;background:linear-gradient(110deg,#112e3b 5%,#104d4c 100%);
+    position:relative;overflow:hidden;isolation:isolate;margin:.5rem 0 .95rem;
+    padding:clamp(1.3rem,2.7vw,2.05rem);
+    border-radius:20px;background:linear-gradient(112deg,#0f2b38 0%,#104d4c 65%,#13635f 100%);
+    border:1px solid rgba(156,229,215,.22);
     border-bottom:4px solid #082029;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.14), 0 12px 28px rgba(14, 42, 52, .20);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.18), 0 12px 28px rgba(14, 42, 52, .18);
     color:#fff;
+    display:flex;align-items:center;justify-content:space-between;gap:1.5rem;flex-wrap:wrap;
+    transition:transform .32s cubic-bezier(.22,1,.36,1), box-shadow .32s ease, border-color .32s ease;
+}
+.hero:hover {
+    transform:translateY(-3px);
+    border-color:rgba(156,229,215,.5);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.28), 0 18px 36px rgba(11, 56, 58, .28);
 }
 .hero::before,.hero::after {
-    content:"";position:absolute;z-index:-1;border:1px solid #9ce5d750;border-radius:50%;
+    content:"";position:absolute;z-index:-1;border:1.5px solid rgba(156,229,215,.26);border-radius:50%;
     pointer-events:none;
+    transition:transform .65s cubic-bezier(.22,1,.36,1), border-color .45s ease;
 }
-.hero::before {width:23rem;height:23rem;right:-7rem;top:-13rem;}
-.hero::after {width:30rem;height:30rem;right:-9rem;top:-15rem;}
+.hero::before {width:23rem;height:23rem;right:-6rem;top:-12rem;}
+.hero::after {width:31rem;height:31rem;right:-8.5rem;top:-14.5rem;}
+.hero:hover::before {
+    transform:scale(1.1) translate(-10px, 6px);
+    border-color:rgba(156,229,215,.55);
+}
+.hero:hover::after {
+    transform:scale(1.06) translate(-6px, 4px);
+    border-color:rgba(156,229,215,.38);
+}
+.hero-copy {flex:1;min-width:260px;}
 .hero h1 {
     margin:.35rem 0 .35rem;padding:0;color:#fff!important;
     font-weight:760;font-size:clamp(1.8rem,3.8vw,2.8rem);line-height:1.1;letter-spacing:-.04em;
 }
 .hero p {margin:0;color:#d5ebe8;max-width:48ch;font-size:.96rem;line-height:1.5;}
 .hero-tag {
-    display:inline-block;padding:.23rem .62rem;border-radius:999px;border:1px solid #91d4c57a;
-    color:#e6f7f3;font-size:.72rem;font-weight:650;
+    display:inline-block;padding:.24rem .68rem;border-radius:999px;
+    background:rgba(255,255,255,.08);border:1px solid rgba(145,212,197,.45);
+    color:#e6f7f3;font-size:.73rem;font-weight:650;letter-spacing:.02em;
 }
+.hero-glass {
+    display:flex;align-items:center;gap:.85rem;
+    padding:.75rem 1rem;border-radius:15px;
+    background:rgba(255,255,255,.08);backdrop-filter:blur(8px);
+    border:1px solid rgba(156,229,215,.28);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16), 0 8px 20px rgba(6,22,28,.22);
+    transition:transform .35s cubic-bezier(.22,1,.36,1), background .3s ease;
+}
+.hero:hover .hero-glass {
+    transform:translateY(-2px) scale(1.02);
+    background:rgba(255,255,255,.13);
+}
+.hero-pulse {
+    width:10px;height:10px;border-radius:50%;background:#2dd4bf;flex:none;
+    box-shadow:0 0 0 0 rgba(45,212,191,.7);
+    animation:pulseDot 2.2s infinite;
+}
+@keyframes pulseDot {
+    0% {box-shadow:0 0 0 0 rgba(45,212,191,.65);}
+    70% {box-shadow:0 0 0 9px rgba(45,212,191,0);}
+    100% {box-shadow:0 0 0 0 rgba(45,212,191,0);}
+}
+.hero-glass-title {font-size:.72rem;color:#9ce5d7;font-weight:700;text-transform:uppercase;letter-spacing:.06em;}
+.hero-glass-val {font-size:.9rem;color:#ffffff;font-weight:700;margin-top:.1rem;}
 .section-heading {display:flex;align-items:baseline;justify-content:space-between;gap:.6rem;}
 .section-heading h2 {
     margin:0;padding:0;color:var(--ink);font-size:1.14rem;letter-spacing:-.025em;font-weight:730;
@@ -252,6 +295,51 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
     > [data-testid="stColumn"] {width:100%!important;min-width:0!important;}
     .st-key-campus_nav_order button,.st-key-campus_nav_tracking button,
     .st-key-campus_nav_summary button {font-size:.75rem;padding:.25rem .34rem;}
+}
+@keyframes fadeSlideIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+[data-testid="stMainBlockContainer"] {
+    animation: fadeSlideIn .35s ease-out;
+}
+
+
+.brand-mark {
+    transition: transform .25s cubic-bezier(.22,1,.36,1), box-shadow .25s ease;
+}
+.app-brand:hover .brand-mark {
+    transform: rotate(-8deg) scale(1.08);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 6px 14px rgba(8, 104, 94, .34);
+}
+
+.st-key-order_form, .st-key-route_card, .st-key-summary_route, .st-key-summary_log,
+.st-key-compare_table, .st-key-compare_charts, .st-key-compare_logs,
+.route-line, .battery-card, [data-testid="stMetric"] {
+    transition: transform .24s cubic-bezier(.22,1,.36,1), box-shadow .24s ease, border-color .24s ease;
+}
+.st-key-order_form:hover, .st-key-route_card:hover, .st-key-summary_route:hover,
+.st-key-summary_log:hover, .st-key-compare_table:hover, .st-key-compare_charts:hover,
+.st-key-compare_logs:hover, [data-testid="stMetric"]:hover {
+    transform: translateY(-2px);
+    border-color: #a9ceca!important;
+    box-shadow: inset 0 1px 0 #ffffff, 0 14px 28px rgba(20, 44, 60, 0.12)!important;
+}
+
+.battery-fill {
+    position: relative;
+    overflow: hidden;
+}
+.battery-fill::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.32), transparent);
+    animation: batShimmer 2.4s infinite;
+}
+@keyframes batShimmer {
+    0%   { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
 }
 </style>
 """, unsafe_allow_html=True)
@@ -373,12 +461,16 @@ def clear_all_models():
 
 
 def hero(title, description, tag=None):
-    badge = f'<span class="hero-tag">{escape(tag)}</span>' if tag else ""
+    badge = f'<span class="hero-tag">{escape(tag)}</span>' if tag else '<span class="hero-tag">RL Autonomous Navigation</span>'
     st.markdown(
-        f'<div class="hero">{badge}<h1>{escape(title)}</h1><p>{escape(description)}</p></div>',
+        f'<div class="hero">'
+        f'<div class="hero-copy">{badge}<h1>{escape(title)}</h1><p>{escape(description)}</p></div>'
+        f'<div class="hero-glass"><span class="hero-pulse"></span>'
+        f'<div><div class="hero-glass-title">TAR UMT Campus Grid</div>'
+        f'<div class="hero-glass-val">36 Nodes · 25-Unit Battery</div></div></div>'
+        f'</div>',
         unsafe_allow_html=True,
     )
-
 
 def section_heading(container, title, aside=""):
     detail = f'<span class="aside">{escape(aside)}</span>' if aside else ""
@@ -651,7 +743,6 @@ def draw_map(env, start, target, path, robot_xy, pedestrians=(), cars=()):
                 fontweight="bold", zorder=8, bbox={"fc": "white", "ec": "none", "alpha": .85},
             )
 
-    place_icon(ax, robot_icon(), robot_xy, (0, 9), 9)
     legend = [
         Line2D([], [], color="#0891b2", lw=3, label="Travelled route"),
         Line2D([], [], color="#64748b", label="Covered path"),
@@ -1176,8 +1267,7 @@ if page == "order":
                 a, b = st.columns(2)
                 weather = a.selectbox("Weather", ["Random", "Sunny", "Rainy"])
                 time_of_day = b.selectbox("Time of day", ["Random", "Day", "Evening", "Night"])
-                animate = st.toggle("Animate movement", value=True)
-
+                
             if run_mode == "Single model":
                 missing_file = not model_available(selected_models[0])
                 if missing_file:
@@ -1187,7 +1277,7 @@ if page == "order":
                     )
                 st.button(
                     "Dispatch order", type="primary", on_click=dispatch_single,
-                    args=(start, target, food, weather, time_of_day, selected_models[0], animate),
+                    args=(start, target, food, weather, time_of_day, selected_models[0], True),
                     disabled=missing_file, use_container_width=True,
                 )
             else:
@@ -1197,7 +1287,7 @@ if page == "order":
                 st.button(
                     f"Dispatch comparison ({len(selected_models)} models)",
                     type="primary", on_click=dispatch_compare,
-                    args=(start, target, food, weather, time_of_day, selected_models, animate),
+                    args=(start, target, food, weather, time_of_day, selected_models, True),
                     disabled=too_few, use_container_width=True,
                 )
 
