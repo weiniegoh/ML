@@ -119,21 +119,19 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
 .stApp button:focus-visible {outline:3px solid #54b8ad;outline-offset:3px;}
 
 .st-key-campus_nav_order button,.st-key-campus_nav_tracking button,
-.st-key-campus_nav_summary button,.st-key-campus_nav_comparison button {
+.st-key-campus_nav_summary button {
     min-height:2.7rem;font-weight:650;
 }
 .st-key-campus_nav_order [data-testid="stBaseButton-primary"],
 .st-key-campus_nav_tracking [data-testid="stBaseButton-primary"],
-.st-key-campus_nav_summary [data-testid="stBaseButton-primary"],
-.st-key-campus_nav_comparison [data-testid="stBaseButton-primary"] {
+.st-key-campus_nav_summary [data-testid="stBaseButton-primary"] {
     background:linear-gradient(180deg, #e5f6f3 0%, #d2ede8 100%);
     color:#075c54; border:1px solid #85c8bc; border-bottom:3px solid #5eb0a2;
     box-shadow:inset 0 1px 0 #ffffff, 0 4px 10px rgba(8, 120, 109, 0.14);
 }
 .st-key-campus_nav_order button:disabled,
 .st-key-campus_nav_tracking button:disabled,
-.st-key-campus_nav_summary button:disabled,
-.st-key-campus_nav_comparison button:disabled {
+.st-key-campus_nav_summary button:disabled {
     background:#f3f7f7; color:#687c86; border-color:#dce8e8; border-bottom:2px solid #d0dfdf;
     box-shadow:none; transform:none;
 }
@@ -188,6 +186,7 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
 }
 .route-label {display:block;color:var(--muted);font-size:.7rem;line-height:1.3;}
 .route-value {display:block;color:var(--ink);font-size:.91rem;font-weight:700;line-height:1.38;}
+.route-extra {margin-left:auto;color:#536b78;font-size:.82rem;font-weight:600;}
 .route-end {display:flex;align-items:center;gap:.52rem;}
 .route-pin {width:9px;height:9px;border-radius:50%;background:#b46627;flex:none;}
 .route-pin.drop {background:#08786d;}
@@ -247,15 +246,106 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
         > [data-testid="stColumn"] :is(.st-key-order_form, .st-key-tracking_map, .st-key-summary_route)
     ) > [data-testid="stColumn"] {width:100%!important;flex:1 1 auto!important;}
     [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .st-key-campus_nav_order) {
-        display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem;
+        display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem;
     }
     [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .st-key-campus_nav_order)
     > [data-testid="stColumn"] {width:100%!important;min-width:0!important;}
     .st-key-campus_nav_order button,.st-key-campus_nav_tracking button,
-    .st-key-campus_nav_summary button,.st-key-campus_nav_comparison button {font-size:.75rem;padding:.25rem .34rem;}
+    .st-key-campus_nav_summary button {font-size:.75rem;padding:.25rem .34rem;}
 }
 </style>
 """, unsafe_allow_html=True)
+
+
+def apply_tracking_page_theme(weather, time_of_day):
+    """Apply Day / Evening / Night & Rain atmosphere ONLY to the Live Tracking page."""
+    if time_of_day == "Night":
+        st.markdown("""
+        <style>
+        html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
+        [data-testid="stMain"], [data-testid="stBottom"] {
+            background:#09131f!important; color:#e6f1f8!important;
+        }
+        .brand-main {color:#eef7ff!important;}
+        .brand-campus, [data-testid="stCaptionContainer"] p {color:#9bb6ca!important;}
+        .hero {
+            background:linear-gradient(115deg, #091830 0%, #173459 100%)!important;
+            border-bottom:4px solid #040b16!important;
+        }
+        .route-line {
+            background:linear-gradient(180deg, #13263a 0%, #0d1c2c 100%)!important;
+            border-color:#23415c!important; border-bottom-color:#07111c!important;
+            box-shadow:inset 0 1px 0 rgba(200,230,255,.10), 0 6px 16px rgba(0,0,0,.35)!important;
+        }
+        .route-value {color:#eef7ff!important;}
+        .route-label, .route-extra, .route-arrow {color:#9bb6ca!important;}
+        .stApp [data-testid="stBaseButton-secondary"] {
+            background:linear-gradient(180deg, #162b40 0%, #0f1f30 100%)!important;
+            color:#e6f1f8!important; border-color:#264561!important; border-bottom-color:#08121d!important;
+            box-shadow:inset 0 1px 0 rgba(200,230,255,.10), 0 4px 10px rgba(0,0,0,.35)!important;
+        }
+        .st-key-campus_nav_tracking [data-testid="stBaseButton-primary"] {
+            background:linear-gradient(180deg, #15595d 0%, #0f4145 100%)!important;
+            color:#aef4ea!important; border-color:#2fa69e!important; border-bottom-color:#08282b!important;
+            box-shadow:inset 0 1px 0 rgba(200,255,248,.16), 0 4px 12px rgba(0,0,0,.35)!important;
+        }
+        .result-panel {
+            background:linear-gradient(180deg, #113038 0%, #0c232b 100%)!important;
+            border-color:#225c63!important; border-left-color:#2dd4bf!important; border-bottom-color:#07171c!important;
+            color:#dff9f4!important; box-shadow:0 8px 18px rgba(0,0,0,.38)!important;
+        }
+        .result-panel.warn {
+            background:linear-gradient(180deg, #351d1a 0%, #261412 100%)!important;
+            border-color:#69342d!important; border-left-color:#f87171!important; border-bottom-color:#180b0a!important;
+            color:#fee2e2!important;
+        }
+        /* Keep modal popup clean white & crisp */
+        [data-testid="stDialog"] [role="dialog"] {background:#ffffff!important; color:#142c3c!important;}
+        [data-testid="stDialog"] [role="dialog"] p,
+        [data-testid="stDialog"] [role="dialog"] h1,
+        [data-testid="stDialog"] [role="dialog"] h2,
+        [data-testid="stDialog"] [role="dialog"] h3 {color:#142c3c!important;}
+        [data-testid="stDialog"] [data-testid="stBaseButton-secondary"] {
+            background:linear-gradient(180deg, #ffffff 0%, #f1f7f7 100%)!important;
+            color:#142c3c!important; border-color:#cfe0de!important; border-bottom-color:#bad0ce!important;
+            box-shadow:inset 0 1px 0 #ffffff, 0 3px 8px rgba(20, 44, 60, 0.06)!important;
+        }
+        </style>
+        """, unsafe_allow_html=True)
+    elif time_of_day == "Evening":
+        st.markdown("""
+        <style>
+        html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
+        [data-testid="stMain"], [data-testid="stBottom"] {
+            background:#faf0e4!important;
+        }
+        .hero {
+            background:linear-gradient(110deg, #4b1e14 5%, #b55422 100%)!important;
+            border-bottom:4px solid #30120b!important;
+        }
+        .route-line {
+            background:linear-gradient(180deg, #fff8f0 0%, #f6e4cf 100%)!important;
+            border-color:#e4c39d!important; border-bottom-color:#cfa577!important;
+        }
+        </style>
+        """, unsafe_allow_html=True)
+    elif weather == "Rainy":
+        st.markdown("""
+        <style>
+        html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
+        [data-testid="stMain"], [data-testid="stBottom"] {
+            background:#e8f1f5!important;
+        }
+        .hero {
+            background:linear-gradient(110deg, #163042 5%, #2a5f75 100%)!important;
+            border-bottom:4px solid #0d1f2b!important;
+        }
+        .route-line {
+            background:linear-gradient(180deg, #f3f9fc 0%, #e3eff5 100%)!important;
+            border-color:#c6dbe6!important; border-bottom-color:#acc6d4!important;
+        }
+        </style>
+        """, unsafe_allow_html=True)
 
 
 def model_available(model):
@@ -299,10 +389,7 @@ def section_heading(container, title, aside=""):
 
 
 def route_strip(container, pickup, destination, extra=""):
-    extra_html = (
-        f'<div style="margin-left:auto;color:#536b78;font-size:.82rem;font-weight:600;">{escape(extra)}</div>'
-        if extra else ""
-    )
+    extra_html = f'<div class="route-extra">{escape(extra)}</div>' if extra else ""
     container.markdown(
         f"""
         <div class="route-line">
@@ -442,7 +529,7 @@ def car_icon():
     return icon
 
 
-def waypoint_icon(name, pickup, night=False):
+def waypoint_icon(name, pickup):
     name = name.lower()
     if name.startswith("roof top"):
         return None
@@ -477,9 +564,8 @@ def waypoint_icon(name, pickup, night=False):
     else:
         icon.add_artist(Rectangle((5, 5), 20, 15, fc="#c4b49a", ec="#78664d", lw=0.9))
         icon.add_artist(Polygon([(3, 20), (15, 25), (27, 20)], fc="#8b7355", ec="#78664d"))
-        win_col = "#fde68a" if night else "#e0f2fe"
         for x in (9, 18):
-            icon.add_artist(Rectangle((x, 9), 5, 7, fc=win_col, ec="#64748b", lw=0.6))
+            icon.add_artist(Rectangle((x, 9), 5, 7, fc="#e0f2fe", ec="#64748b", lw=0.6))
     return icon
 
 
@@ -491,31 +577,10 @@ def place_icon(ax, icon, xy, offset, order):
     ax.add_artist(marker)
 
 
-def draw_map(env, start, target, path, robot_xy, pedestrians=(), cars=(), rainy=False, time_of_day="Day"):
-    """Static 2D map used for the order preview (reacts to Day / Evening / Night & Rain)."""
-    is_night = time_of_day == "Night"
-    is_evening = time_of_day == "Evening"
-
-    if is_night:
-        ground = "#0d1b2a" if rainy else "#112336"
-        patch_col = "#13263a" if rainy else "#172f46"
-        tree_fc, tree_ec = "#265942", "#153828"
-        road_cov, road_uncov = "#7699b8", "#f59e0b"
-        node_col, text_col = "#94a3b8", "#eef7ff"
-    elif is_evening:
-        ground = "#dccab6" if rainy else "#f3d7b3"
-        patch_col = "#cbb7a0" if rainy else "#e6c192"
-        tree_fc, tree_ec = "#5c8c4a", "#3c612d"
-        road_cov, road_uncov = "#57534e", "#c2410c"
-        node_col, text_col = "#574436", "#3a1d0b"
-    else:
-        ground = "#d4e6ef" if rainy else "#dcead1"
-        patch_col = "#bdd6e3" if rainy else "#c6dcb5"
-        tree_fc, tree_ec = "#5d9a54", "#3b7134"
-        road_cov, road_uncov = "#64748b", "#ad7411"
-        node_col, text_col = "#50666e", "#143c42"
-
+def draw_map(env, start, target, path, robot_xy, pedestrians=(), cars=()):
+    """Static 2D map for the Order preview (always stays clean standard daytime green)."""
     fig, ax = plt.subplots(figsize=(12.4, 7.6), facecolor="#f0f7f6")
+    ground = "#dcead1"
     ax.set_facecolor(ground)
     coords = env.node_coords
 
@@ -523,23 +588,12 @@ def draw_map(env, start, target, path, robot_xy, pedestrians=(), cars=(), rainy=
         (5, 88, 13, 7), (39, 82, 10, 5), (47, 49, 8, 6),
         (70, 12, 12, 6), (4, 5, 9, 5), (88, 72, 9, 5),
     ):
-        ax.add_patch(round_box(x, y, width, height, 1.5, patch_col, "none"))
-
-    # Celestial indicator on preview map (Moon at Night, Sunset in Evening)
-    if is_night:
-        for sx, sy in ((2, 96), (16, 98), (32, 95), (50, 99), (66, 97), (86, 99), (98, 92)):
-            ax.scatter(sx, sy, s=10, c="#fef9c3", alpha=0.8, zorder=0.8)
-        ax.add_patch(Circle((97, 98), 3.1, fc="#fef08a", ec="none", zorder=0.9))
-        ax.add_patch(Circle((98.5, 99.1), 2.6, fc=ground, ec="none", zorder=0.95))
-    elif is_evening:
-        ax.add_patch(Circle((97, 98), 4.6, fc="#fb923c", alpha=0.28, ec="none", zorder=0.85))
-        ax.add_patch(Circle((97, 98), 2.8, fc="#fb923c", ec="#fde68a", lw=1.2, zorder=0.9))
-
+        ax.add_patch(round_box(x, y, width, height, 1.5, "#c6dcb5", "none"))
     for x, y in (
         (4, 83), (20, 65), (25, 57), (47, 75), (58, 83), (88, 88), (96, 78),
         (5, 40), (16, 15), (35, 10), (68, 10), (76, 18), (94, 17), (96, 56),
     ):
-        ax.add_patch(Circle((x, y), 1.15, fc=tree_fc, ec=tree_ec, lw=0.6, zorder=0.9))
+        ax.add_patch(Circle((x, y), 1.15, fc="#5d9a54", ec="#3b7134", lw=0.6, zorder=0.9))
 
     for node, neighbors in env.graph.items():
         for neighbor in neighbors:
@@ -548,7 +602,7 @@ def draw_map(env, start, target, path, robot_xy, pedestrians=(), cars=(), rainy=
             uncovered = frozenset((node, neighbor)) in env.uncovered_paths
             ax.plot(
                 *zip(coords[node], coords[neighbor]),
-                color=road_uncov if uncovered else road_cov,
+                color="#ad7411" if uncovered else "#64748b",
                 linestyle="--" if uncovered else "-", linewidth=1.9, zorder=1,
             )
 
@@ -556,10 +610,10 @@ def draw_map(env, start, target, path, robot_xy, pedestrians=(), cars=(), rainy=
     if robot_xy != trail[-1]:
         trail.append(robot_xy)
     if len(trail) > 1:
-        ax.plot(*zip(*trail), color="#22d3ee" if is_night else "#0891b2", linewidth=4.5, zorder=2)
+        ax.plot(*zip(*trail), color="#0891b2", linewidth=4.5, zorder=2)
 
-    ax.scatter(*zip(*coords.values()), s=9, c=node_col, zorder=3)
-    for node, color in ((start, "#ea580c"), (target, "#10b981")):
+    ax.scatter(*zip(*coords.values()), s=9, c="#50666e", zorder=3)
+    for node, color in ((start, "#c35b17"), (target, "#087e73")):
         ax.scatter(*coords[node], c=color, s=110, edgecolors="white", linewidths=1.2, zorder=4)
 
     label_outline = [patheffects.withStroke(linewidth=2.6, foreground=ground)]
@@ -568,7 +622,7 @@ def draw_map(env, start, target, path, robot_xy, pedestrians=(), cars=(), rainy=
                31: (9, 14), 33: (-12, 17)}
     for node, xy in coords.items():
         name = env.node_names[node]
-        icon = waypoint_icon(name, node in env.start_locations, night=is_night)
+        icon = waypoint_icon(name, node in env.start_locations)
         if icon is None:
             continue
         dx, dy = offsets.get(node, (4, 15))
@@ -581,7 +635,7 @@ def draw_map(env, start, target, path, robot_xy, pedestrians=(), cars=(), rainy=
             name, xy, xytext=(horizontal, dy), textcoords="offset points",
             ha=align, va="center", fontsize=7,
             fontweight="bold" if node in (start, target) else "normal",
-            color=text_col, zorder=6,
+            color="#143c42", zorder=6,
         )
         label.set_path_effects(label_outline)
 
@@ -602,8 +656,8 @@ def draw_map(env, start, target, path, robot_xy, pedestrians=(), cars=(), rainy=
         Line2D([], [], color="#0891b2", lw=3, label="Travelled route"),
         Line2D([], [], color="#64748b", label="Covered path"),
         Line2D([], [], color="#ad7411", ls="--", label="Uncovered path"),
-        Line2D([], [], marker="o", color="#ea580c", ls="", label="Pickup"),
-        Line2D([], [], marker="o", color="#10b981", ls="", label="Destination"),
+        Line2D([], [], marker="o", color="#c35b17", ls="", label="Pickup"),
+        Line2D([], [], marker="o", color="#087e73", ls="", label="Destination"),
     ]
     if pedestrians or cars:
         legend.extend([
@@ -790,7 +844,7 @@ def comparison_dataframe(results_dict, env):
 
 
 def draw_compare_charts(results_dict):
-    """Clean side-by-side comparison charts: Final Score, Steps & Energy, and Reward Trajectory."""
+    """Side-by-side comparison charts unified to the app's teal & earth theme palette."""
     ranked = rank_compare_results(results_dict)
     models = [name for name, _ in ranked]
     scores = [res["score"] for _, res in ranked]
@@ -798,37 +852,51 @@ def draw_compare_charts(results_dict):
     energy = [res["initial_battery"] - res["battery"] for _, res in ranked]
     outcomes = [res["outcome"] for _, res in ranked]
 
-    fig, axes = plt.subplots(1, 3, figsize=(14.5, 4.3), facecolor="#ffffff")
+    # Unified TAR UMT Campus Delivery theme palette
+    TEAL_MAIN = "#08786d"
+    TEAL_DEEP = "#113d47"
+    TEAL_MINT = "#54b8ad"
+    TEAL_SOFT = "#85c8bc"
+    BRONZE = "#b46627"
+    WARN_RED = "#a6382c"
+    SLATE = "#536b78"
+    INK = "#142c3c"
 
-    # 1. Final Score bar chart
-    bar_colors = ["#08786d" if o == "goal" else "#dc2626" for o in outcomes]
+    fig, axes = plt.subplots(1, 3, figsize=(14.5, 4.4), facecolor="#ffffff")
+    for ax in axes:
+        ax.set_facecolor("#fbfdfd")
+
+    # 1. Final Score bar chart (theme teal for success, theme muted terracotta for fail)
+    bar_colors = [TEAL_MAIN if o == "goal" else WARN_RED for o in outcomes]
     x = np.arange(len(models))
-    bars = axes[0].bar(x, scores, width=0.55, color=bar_colors, edgecolor="none")
-    axes[0].axhline(0, color="#94a3b8", linewidth=1)
-    axes[0].set_title("Final Score (pts)", fontsize=11, fontweight="bold", color="#142c3c", pad=10)
+    bars = axes[0].bar(x, scores, width=0.52, color=bar_colors, edgecolor="#ffffff", linewidth=1)
+    axes[0].axhline(0, color="#9ab5b4", linewidth=1)
+    axes[0].set_title("Final Score (pts)", fontsize=11, fontweight="bold", color=INK, pad=10)
     axes[0].set_xticks(x)
     axes[0].set_xticklabels(models, rotation=15, ha="right", fontsize=9)
-    axes[0].grid(axis="y", linestyle="--", alpha=0.35)
+    axes[0].grid(axis="y", linestyle="--", color="#dce8e8", alpha=0.85)
+    axes[0].set_axisbelow(True)
     for bar, val in zip(bars, scores):
         va = "bottom" if val >= 0 else "top"
-        offset = 3 if val >= 0 else -4
+        offset = 4 if val >= 0 else -5
         axes[0].annotate(
             f"{val:+.0f}", xy=(bar.get_x() + bar.get_width() / 2, val),
             xytext=(0, offset), textcoords="offset points",
-            ha="center", va=va, fontsize=9, fontweight="bold", color="#142c3c",
+            ha="center", va=va, fontsize=9, fontweight="bold", color=INK,
         )
     y_lo, y_hi = min(0, min(scores)), max(10, max(scores))
-    pad = max(12, (y_hi - y_lo) * 0.18)
+    pad = max(14, (y_hi - y_lo) * 0.2)
     axes[0].set_ylim(y_lo - pad * (1 if y_lo < 0 else 0.15), y_hi + pad)
 
-    # 2. Steps vs Energy Used grouped bar chart
+    # 2. Steps vs Energy Used grouped bar chart (deep teal + mint teal)
     w = 0.36
-    b1 = axes[1].bar(x - w / 2, steps, width=w, label="Steps", color="#0284c7")
-    b2 = axes[1].bar(x + w / 2, energy, width=w, label="Energy used", color="#f59e0b")
-    axes[1].set_title("Steps vs Energy Used", fontsize=11, fontweight="bold", color="#142c3c", pad=10)
+    b1 = axes[1].bar(x - w / 2, steps, width=w, label="Steps", color=TEAL_DEEP, edgecolor="#ffffff", linewidth=0.8)
+    b2 = axes[1].bar(x + w / 2, energy, width=w, label="Energy used", color=TEAL_MINT, edgecolor="#ffffff", linewidth=0.8)
+    axes[1].set_title("Steps vs Energy Used", fontsize=11, fontweight="bold", color=INK, pad=10)
     axes[1].set_xticks(x)
     axes[1].set_xticklabels(models, rotation=15, ha="right", fontsize=9)
-    axes[1].grid(axis="y", linestyle="--", alpha=0.35)
+    axes[1].grid(axis="y", linestyle="--", color="#dce8e8", alpha=0.85)
+    axes[1].set_axisbelow(True)
     axes[1].legend(frameon=False, fontsize=8.5)
     for grp in (b1, b2):
         for bar in grp:
@@ -836,38 +904,34 @@ def draw_compare_charts(results_dict):
             axes[1].annotate(
                 f"{int(h)}", xy=(bar.get_x() + bar.get_width() / 2, h),
                 xytext=(0, 3), textcoords="offset points",
-                ha="center", va="bottom", fontsize=8.5, fontweight="bold", color="#142c3c",
+                ha="center", va="bottom", fontsize=8.5, fontweight="bold", color=INK,
             )
-    axes[1].set_ylim(0, max(max(steps), max(energy), 5) * 1.22)
+    axes[1].set_ylim(0, max(max(steps), max(energy), 5) * 1.24)
 
-    # 3. Cumulative Reward per Step line chart (matches map colors)
-    model_colors = {
-        "Q-Learning": "#0891b2",
-        "SARSA": "#7c3aed",
-        "A2C": "#ea580c",
-        "REINFORCE": "#059669",
-        "Random baseline": "#e11d48",
-    }
-    fallback_palette = ["#0891b2", "#7c3aed", "#ea580c", "#059669", "#e11d48"]
+    # 3. Cumulative Reward per Step line chart (harmonized teal + earth accents)
+    theme_lines = [TEAL_MAIN, TEAL_DEEP, TEAL_MINT, BRONZE, SLATE]
     for idx, (model_name, res) in enumerate(ranked):
         ys = [0] + [r["Cumulative Score"] for r in res["records"]]
         xs = list(range(len(ys)))
-        c = model_colors.get(model_name, fallback_palette[idx % len(fallback_palette)])
+        c = theme_lines[idx % len(theme_lines)]
         axes[2].plot(
-            xs, ys, marker="o", markersize=4, linewidth=2.2,
+            xs, ys, marker="o", markersize=4.2, linewidth=2.3,
             color=c, label=model_name,
         )
 
-    axes[2].axhline(0, color="#94a3b8", linewidth=1, linestyle=":")
-    axes[2].set_title("Cumulative Reward by Step", fontsize=11, fontweight="bold", color="#142c3c", pad=10)
-    axes[2].set_xlabel("Step", fontsize=9, color="#536b78")
-    axes[2].grid(True, linestyle="--", alpha=0.35)
+    axes[2].axhline(0, color="#9ab5b4", linewidth=1, linestyle=":")
+    axes[2].set_title("Cumulative Reward by Step", fontsize=11, fontweight="bold", color=INK, pad=10)
+    axes[2].set_xlabel("Step", fontsize=9, color=SLATE)
+    axes[2].grid(True, linestyle="--", color="#dce8e8", alpha=0.85)
+    axes[2].set_axisbelow(True)
     axes[2].legend(frameon=False, fontsize=8.5)
 
     for ax in axes:
         ax.spines["top"].set_visible(False)
         ax.spines["right"].set_visible(False)
-        ax.tick_params(colors="#334155")
+        ax.spines["left"].set_color("#cfe0de")
+        ax.spines["bottom"].set_color("#cfe0de")
+        ax.tick_params(colors=SLATE)
 
     fig.tight_layout(pad=1.2)
     return fig
@@ -889,6 +953,7 @@ def mark_finished():
 def mark_compare_finished():
     """Pressed invisibly by the comparison player when all models finish animating."""
     st.session_state.campus_compare_finished = True
+    st.session_state.campus_compare_popup = True
 
 
 def dispatch_single(start, target, food, weather, time_of_day, model, animate):
@@ -922,6 +987,7 @@ def dispatch_compare(start, target, food, weather, time_of_day, models, animate)
     }
     st.session_state.campus_compare_results = None
     st.session_state.campus_compare_finished = False
+    st.session_state.campus_compare_popup = False
     st.session_state.campus_compare_run = st.session_state.get("campus_compare_run", 0) + 1
     navigate("tracking")
 
@@ -939,6 +1005,7 @@ def replay_compare():
     st.session_state.campus_mode = "compare"
     st.session_state.campus_compare_results = None
     st.session_state.campus_compare_finished = False
+    st.session_state.campus_compare_popup = False
     st.session_state.campus_compare_run = st.session_state.get("campus_compare_run", 0) + 1
     navigate("tracking")
 
@@ -1018,7 +1085,7 @@ def export_compare_csv(results_dict, env, key):
 
 
 # ==============================================================================================
-# SESSION STATE & TOP NAVIGATION
+# SESSION STATE & 3-TAB TOP NAVIGATION
 # ==============================================================================================
 st.session_state.setdefault("campus_page", "order")
 st.session_state.setdefault("campus_mode", "single")
@@ -1029,6 +1096,7 @@ st.session_state.setdefault("campus_success_popup", False)
 st.session_state.setdefault("campus_compare_mission", None)
 st.session_state.setdefault("campus_compare_results", None)
 st.session_state.setdefault("campus_compare_finished", False)
+st.session_state.setdefault("campus_compare_popup", False)
 init_compare_selection()
 
 page = st.session_state.campus_page
@@ -1039,7 +1107,8 @@ compare_mission = st.session_state.campus_compare_mission
 compare_results = st.session_state.campus_compare_results
 env = make_env()
 
-has_tracking = (mode == "compare" and compare_mission is not None) or (mission is not None)
+has_tracking = (compare_mission is not None) if mode == "compare" else (mission is not None)
+has_summary = (compare_results is not None) if mode == "compare" else (result is not None)
 
 st.markdown("""
 <div class="app-brand">
@@ -1049,11 +1118,10 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
-for column, (label, name, disabled) in zip(st.columns(4), (
+for column, (label, name, disabled) in zip(st.columns(3), (
     ("Order", "order", False),
     ("Live Tracking", "tracking", not has_tracking),
-    ("Delivery Summary", "summary", result is None),
-    ("Model Comparison", "comparison", compare_results is None),
+    ("Delivery Summary", "summary", not has_summary),
 )):
     column.button(
         label, type="primary" if page == name else "secondary",
@@ -1063,7 +1131,7 @@ for column, (label, name, disabled) in zip(st.columns(4), (
 
 
 # ==============================================================================================
-# PAGE 1: ORDER
+# PAGE 1: ORDER (Preview map always stays standard light-green Day style)
 # ==============================================================================================
 if page == "order":
     hero(
@@ -1137,16 +1205,12 @@ if page == "order":
         with st.container(border=True, key="route_card"):
             section_heading(st, "Campus map", "Order preview")
             route_strip(st, env.node_names[start], env.node_names[target])
-            show_map(
-                st, env, start, target, [start], env.node_coords[start],
-                rainy=weather == "Rainy",
-                time_of_day="Day" if time_of_day == "Random" else time_of_day,
-            )
+            show_map(st, env, start, target, [start], env.node_coords[start])
             render_battery(st, env.battery_capacity, env.battery_capacity, "Dispatch battery")
 
 
 # ==============================================================================================
-# PAGE 2: LIVE TRACKING (SINGLE OR SYNCHRONIZED COMPARISON)
+# PAGE 2: LIVE TRACKING (Page & Map adapt to Weather + Day / Evening / Night)
 # ==============================================================================================
 elif page == "tracking":
     if mode == "compare" and compare_mission is not None:
@@ -1154,12 +1218,6 @@ elif page == "tracking":
         models = compare_mission["models"]
         start, target = order["start"], order["target"]
         order_id = f"Compare CD-{compare_mission['seed']:08X}"
-
-        hero(
-            "Comparison live tracking",
-            f'{order["food"]} · {len(models)} models running on identical campus conditions',
-            order_id,
-        )
 
         if compare_results is None:
             try:
@@ -1170,6 +1228,13 @@ elif page == "tracking":
             st.session_state.campus_compare_results = compare_results
 
         first_res = next(iter(compare_results.values()))
+        apply_tracking_page_theme(first_res["weather"], first_res["time_of_day"])
+
+        hero(
+            "Comparison live tracking",
+            f'{order["food"]} · {len(models)} models running on identical campus conditions',
+            order_id,
+        )
         route_strip(
             st, env.node_names[start], env.node_names[target],
             extra=f'{first_res["weather"]} · {first_res["time_of_day"]} · Seed #{compare_mission["seed"] % 100000}',
@@ -1194,7 +1259,7 @@ elif page == "tracking":
         )
         st.caption(
             "All models were simulated independently using the exact same random seed, weather, time of day, "
-            "and pedestrian/car trajectories, then replayed together on one map. Click any model in Live Ranking or the log tabs to inspect its steps."
+            "and pedestrian/car trajectories, then replayed together on one map. Click any model in Live Ranking or a log column to focus it."
         )
 
         st.button("compare finished", key="compare_finished", on_click=mark_compare_finished)
@@ -1202,20 +1267,60 @@ elif page == "tracking":
             compare_winner_callout(compare_results)
 
         first, second, third = st.columns(3)
-        first.button("View model comparison results", type="primary", on_click=navigate,
-                     args=("comparison",), use_container_width=True)
+        first.button("View model comparison", type="primary", on_click=navigate,
+                     args=("summary", "compare"), use_container_width=True)
         second.button("Replay comparison", on_click=replay_compare, key="cmp_replay", use_container_width=True)
         with third:
             export_compare_csv(compare_results, env, "cmp_tracking_csv")
+
+        # Same completion popup style as Single Model
+        if st.session_state.pop("campus_compare_popup", False) and hasattr(st, "dialog"):
+            ranked_cmp = rank_compare_results(compare_results)
+            best_name, best_res = ranked_cmp[0]
+            succeeded = [name for name, r in ranked_cmp if r["outcome"] == "goal"]
+            popup_title = "Delivery complete" if succeeded else "Delivery ended"
+
+            @st.dialog(popup_title)
+            def show_compare_complete():
+                if succeeded:
+                    st.write(
+                        f'{order["food"]} arrived at {env.node_names[target]} '
+                        f'({len(succeeded)} of {len(ranked_cmp)} models succeeded).'
+                    )
+                    st.markdown(
+                        f'**Top model:** {best_name} · {best_res["score"]:+} pts · {len(best_res["records"])} steps'
+                    )
+                    render_battery(
+                        st, best_res["battery"], best_res["capacity"],
+                        f"{best_name} battery at finish",
+                    )
+                else:
+                    st.write(
+                        f'None of the {len(ranked_cmp)} models reached {env.node_names[target]} in this run.'
+                    )
+                    st.markdown(
+                        f'**Closest model:** {best_name} · {best_res["score"]:+} pts '
+                        f'({OUTCOME_LABELS.get(best_res["outcome"], best_res["outcome"])})'
+                    )
+                    render_battery(
+                        st, best_res["battery"], best_res["capacity"],
+                        f"{best_name} battery at finish",
+                    )
+
+                if st.button(
+                    "View model comparison", key="cmp_success_summary",
+                    on_click=navigate, args=("summary", "compare"),
+                    use_container_width=True,
+                ):
+                    st.rerun()
+
+            show_compare_complete()
 
     else:
         order = mission["order"]
         model = mission["model"]
         start, target = order["start"], order["target"]
         order_id = f"Order CD-{mission['seed']:08X}"
-
-        hero("Track your delivery", f'{order["food"]} · {model}', order_id)
-        route_strip(st, env.node_names[start], env.node_names[target])
 
         if result is not None and "frames" not in result:
             result = None
@@ -1228,6 +1333,14 @@ elif page == "tracking":
                 st.error(str(exc))
                 st.stop()
             st.session_state.campus_result = result
+
+        apply_tracking_page_theme(result["weather"], result["time_of_day"])
+
+        hero("Track your delivery", f'{order["food"]} · {model}', order_id)
+        route_strip(
+            st, env.node_names[start], env.node_names[target],
+            extra=f'{result["weather"]} · {result["time_of_day"]}',
+        )
 
         meta = {
             "orderId": order_id, "food": order["food"], "model": model,
@@ -1252,7 +1365,7 @@ elif page == "tracking":
 
         first, second, third = st.columns(3)
         first.button("View delivery summary", type="primary", on_click=navigate,
-                     args=("summary",), use_container_width=True)
+                     args=("summary", "single"), use_container_width=True)
         second.button("Replay order", on_click=replay_single, key="tracking_replay", use_container_width=True)
         with third:
             export_log(result, model, "tracking_csv")
@@ -1264,7 +1377,7 @@ elif page == "tracking":
                 render_battery(st, result["battery"], result["capacity"], "Battery at finish")
                 if st.button(
                     "Open delivery summary", key="success_summary", on_click=navigate,
-                    args=("summary",), use_container_width=True,
+                    args=("summary", "single"), use_container_width=True,
                 ):
                     st.rerun()
 
@@ -1272,111 +1385,108 @@ elif page == "tracking":
 
 
 # ==============================================================================================
-# PAGE 3: SINGLE DELIVERY SUMMARY
+# PAGE 3: DELIVERY SUMMARY (Adapts to Single Model OR Model Comparison)
 # ==============================================================================================
 elif page == "summary":
-    order = mission["order"]
-    model = mission["model"]
-    order_id = f"Order CD-{mission['seed']:08X}"
+    if mode == "compare" and compare_results is not None:
+        order = compare_mission["order"]
+        start, target = order["start"], order["target"]
+        order_id = f"Compare CD-{compare_mission['seed']:08X}"
+        first_res = next(iter(compare_results.values()))
 
-    hero("Delivery summary", f'{order["food"]} · {model}', order_id)
-    result_callout(result)
+        hero(
+            "Model comparison results",
+            f'{order["food"]} · {first_res["weather"]} / {first_res["time_of_day"]} · Same order & traffic seed',
+            order_id,
+        )
+        route_strip(
+            st, env.node_names[start], env.node_names[target],
+            extra=f'{len(compare_results)} models evaluated',
+        )
+        compare_winner_callout(compare_results)
 
-    a, b, c, d = st.columns(4)
-    a.metric("Final score", f'{result["score"]:+} pts')
-    b.metric("Delivery steps", len(result["records"]))
-    c.metric("Energy used", f'{result["initial_battery"] - result["battery"]} units')
-    d.metric("Retreats", result["retreats"])
+        ranked = rank_compare_results(compare_results)
+        success_count = sum(1 for _, r in ranked if r["outcome"] == "goal")
+        best_score = max(r["score"] for _, r in ranked)
+        fewest_steps = min(len(r["records"]) for _, r in ranked)
 
-    left, right = st.columns([1.35, 1], gap="large")
-    with left:
-        with st.container(border=True, key="summary_route"):
-            section_heading(st, "Route recap")
-            route_strip(st, env.node_names[order["start"]], env.node_names[order["target"]])
-            st.write(" → ".join(env.node_names[node] for node in result["path"]))
-    with right:
-        with st.container(border=True):
-            section_heading(st, "Battery and conditions")
-            render_battery(st, result["battery"], result["capacity"], "Battery at finish")
-            conditions = f'{result["weather"]} · {result["time_of_day"]}'
-            if result["rainy"]:
-                conditions += f' · {result["rain_violations"]} uncovered moves'
-            st.caption(conditions)
+        a, b, c, d = st.columns(4)
+        a.metric("Models compared", len(ranked))
+        b.metric("Completed deliveries", f"{success_count} / {len(ranked)}")
+        c.metric("Highest score", f"{best_score:+} pts")
+        d.metric("Fewest steps", fewest_steps)
 
-    with st.container(border=True, key="summary_log"):
-        section_heading(st, "Delivery log", "Energy and decisions by step")
-        show_log(st, result["records"])
+        with st.container(border=True, key="compare_table"):
+            section_heading(st, "Performance leaderboard", "Ranked by completion, score, steps, and energy")
+            df_cmp = comparison_dataframe(compare_results, env)
+            st.dataframe(df_cmp, hide_index=True, use_container_width=True)
 
-    a, b, c = st.columns(3)
-    a.button("Back to live map", on_click=navigate, args=("tracking", "single"), use_container_width=True)
-    b.button("Replay order", on_click=replay_single, key="summary_replay", use_container_width=True)
-    with c:
-        export_log(result, model, "summary_csv")
+        with st.container(border=True, key="compare_charts"):
+            section_heading(st, "Visual comparison", "Score, efficiency, and step-by-step trajectory")
+            fig = draw_compare_charts(compare_results)
+            try:
+                st.pyplot(fig, use_container_width=True)
+            finally:
+                plt.close(fig)
 
+        with st.container(border=True, key="compare_logs"):
+            section_heading(st, "Detailed logs by model", "Inspect each model's route and decisions")
+            tabs = st.tabs([name for name, _ in ranked])
+            for tab, (model_name, res) in zip(tabs, ranked):
+                with tab:
+                    c1, c2 = st.columns([1.4, 1], gap="medium")
+                    with c1:
+                        st.markdown(f'**Outcome:** {OUTCOME_LABELS.get(res["outcome"], res["outcome"])}')
+                        st.markdown(f'**Route:** {" → ".join(env.node_names[n] for n in res["path"])}')
+                        st.caption(
+                            f'Score: {res["score"]:+} pts · Steps: {len(res["records"])} · '
+                            f'Retreats: {res["retreats"]} · Rain violations: {res["rain_violations"]}'
+                        )
+                    with c2:
+                        render_battery(st, res["battery"], res["capacity"], f"{model_name} finish battery")
+                    show_log(st, res["records"])
 
-# ==============================================================================================
-# PAGE 4: MODEL COMPARISON RESULTS
-# ==============================================================================================
-elif page == "comparison":
-    order = compare_mission["order"]
-    start, target = order["start"], order["target"]
-    order_id = f"Compare CD-{compare_mission['seed']:08X}"
-    first_res = next(iter(compare_results.values()))
+        a, b, c = st.columns(3)
+        a.button("Back to live tracking", on_click=navigate, args=("tracking", "compare"), use_container_width=True)
+        b.button("Replay comparison", on_click=replay_compare, key="cmp_summary_replay", use_container_width=True)
+        with c:
+            export_compare_csv(compare_results, env, "cmp_summary_csv")
 
-    hero(
-        "Model comparison results",
-        f'{order["food"]} · {first_res["weather"]} / {first_res["time_of_day"]} · Same order & traffic seed',
-        order_id,
-    )
-    route_strip(
-        st, env.node_names[start], env.node_names[target],
-        extra=f'{len(compare_results)} models evaluated',
-    )
-    compare_winner_callout(compare_results)
+    else:
+        order = mission["order"]
+        model = mission["model"]
+        order_id = f"Order CD-{mission['seed']:08X}"
 
-    ranked = rank_compare_results(compare_results)
-    success_count = sum(1 for _, r in ranked if r["outcome"] == "goal")
-    best_score = max(r["score"] for _, r in ranked)
-    fewest_steps = min(len(r["records"]) for _, r in ranked)
+        hero("Delivery summary", f'{order["food"]} · {model}', order_id)
+        result_callout(result)
 
-    a, b, c, d = st.columns(4)
-    a.metric("Models compared", len(ranked))
-    b.metric("Completed deliveries", f"{success_count} / {len(ranked)}")
-    c.metric("Highest score", f"{best_score:+} pts")
-    d.metric("Fewest steps", fewest_steps)
+        a, b, c, d = st.columns(4)
+        a.metric("Final score", f'{result["score"]:+} pts')
+        b.metric("Delivery steps", len(result["records"]))
+        c.metric("Energy used", f'{result["initial_battery"] - result["battery"]} units')
+        d.metric("Retreats", result["retreats"])
 
-    with st.container(border=True, key="compare_table"):
-        section_heading(st, "Performance leaderboard", "Ranked by completion, score, steps, and energy")
-        df_cmp = comparison_dataframe(compare_results, env)
-        st.dataframe(df_cmp, hide_index=True, use_container_width=True)
+        left, right = st.columns([1.35, 1], gap="large")
+        with left:
+            with st.container(border=True, key="summary_route"):
+                section_heading(st, "Route recap")
+                route_strip(st, env.node_names[order["start"]], env.node_names[order["target"]])
+                st.write(" → ".join(env.node_names[node] for node in result["path"]))
+        with right:
+            with st.container(border=True):
+                section_heading(st, "Battery and conditions")
+                render_battery(st, result["battery"], result["capacity"], "Battery at finish")
+                conditions = f'{result["weather"]} · {result["time_of_day"]}'
+                if result["rainy"]:
+                    conditions += f' · {result["rain_violations"]} uncovered moves'
+                st.caption(conditions)
 
-    with st.container(border=True, key="compare_charts"):
-        section_heading(st, "Visual comparison", "Score, efficiency, and step-by-step trajectory")
-        fig = draw_compare_charts(compare_results)
-        try:
-            st.pyplot(fig, use_container_width=True)
-        finally:
-            plt.close(fig)
+        with st.container(border=True, key="summary_log"):
+            section_heading(st, "Delivery log", "Energy and decisions by step")
+            show_log(st, result["records"])
 
-    with st.container(border=True, key="compare_logs"):
-        section_heading(st, "Detailed logs by model", "Inspect each model's route and decisions")
-        tabs = st.tabs([name for name, _ in ranked])
-        for tab, (model_name, res) in zip(tabs, ranked):
-            with tab:
-                c1, c2 = st.columns([1.4, 1], gap="medium")
-                with c1:
-                    st.markdown(f'**Outcome:** {OUTCOME_LABELS.get(res["outcome"], res["outcome"])}')
-                    st.markdown(f'**Route:** {" → ".join(env.node_names[n] for n in res["path"])}')
-                    st.caption(
-                        f'Score: {res["score"]:+} pts · Steps: {len(res["records"])} · '
-                        f'Retreats: {res["retreats"]} · Rain violations: {res["rain_violations"]}'
-                    )
-                with c2:
-                    render_battery(st, res["battery"], res["capacity"], f"{model_name} finish battery")
-                show_log(st, res["records"])
-
-    a, b, c = st.columns(3)
-    a.button("Back to live comparison", on_click=navigate, args=("tracking", "compare"), use_container_width=True)
-    b.button("Replay comparison", on_click=replay_compare, key="cmp_summary_replay", use_container_width=True)
-    with c:
-        export_compare_csv(compare_results, env, "cmp_summary_csv")
+        a, b, c = st.columns(3)
+        a.button("Back to live map", on_click=navigate, args=("tracking", "single"), use_container_width=True)
+        b.button("Replay order", on_click=replay_single, key="summary_replay", use_container_width=True)
+        with c:
+            export_log(result, model, "summary_csv")
