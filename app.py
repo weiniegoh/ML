@@ -722,6 +722,8 @@ def export_log(result, model, key):
 st.session_state.setdefault("campus_page", "order")
 st.session_state.setdefault("campus_mission", None)
 st.session_state.setdefault("campus_result", None)
+st.session_state.setdefault("campus_finished", False)
+st.session_state.setdefault("campus_success_popup", False)
 page = st.session_state.campus_page
 mission = st.session_state.campus_mission
 result = st.session_state.campus_result
@@ -810,13 +812,13 @@ elif page == "tracking":
         "weather": result["weather"], "tod": result["time_of_day"],
         "rewards": reward_rows(env), "run": st.session_state.get("campus_run", 0),
         "animate": bool(mission.get("animate", True)),
+        "finished": bool(st.session_state.get("campus_finished", False)),
     }
     components.html(
         build_player_html(build_world(env), result, meta, PLAYER_HEIGHT),
         height=PLAYER_HEIGHT + 6,
     )
-    st.caption("Switch between God view, Isometric and Follow robot above the map. "
-               "Keys: 1 / 2 / 3 change the camera, Space pauses. The result appears when the delivery ends.")
+    st.caption("Use the controls above the map to restart, pause, skip, or adjust playback speed. Press Space to pause or resume.")
 
     # Invisible button: the player presses it when the animation ends, which makes Streamlit show the result.
     st.button("player finished", key="player_finished", on_click=mark_finished)
