@@ -235,7 +235,14 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
 .st-key-player_finished, .st-key-compare_finished {
     position:absolute!important;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;
 }
-.app-brand {display:flex;align-items:center;gap:.72rem;padding:.1rem 0 .2rem;}
+.app-header {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:1rem;
+    padding:.1rem 0 .45rem;
+}
+.app-brand {display:flex;align-items:center;gap:.72rem;}
 .brand-mark {
     display:grid;place-content:center;width:37px;height:37px;flex:none;border-radius:11px;
     background:linear-gradient(180deg, #0e8d7f 0%, #08685e 100%);
@@ -245,6 +252,37 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
 }
 .brand-main {color:#162e3e;font-weight:770;line-height:1.15;font-size:1.04rem;}
 .brand-campus {color:#536b78;font-size:.75rem;}
+.brand-logo-pill {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:#ffffff;
+    border:1px solid #cfe0de;
+    border-bottom:3px solid #bad0ce;
+    border-radius:13px;
+    padding:.34rem .82rem;
+    box-shadow:inset 0 1px 0 #ffffff, 0 4px 10px rgba(20, 44, 60, 0.06);
+    transition:transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+.brand-logo-pill:hover {
+    transform:translateY(-1px);
+    border-color:#9bc4be;
+    box-shadow:inset 0 1px 0 #ffffff, 0 6px 14px rgba(20, 44, 60, 0.10);
+}
+.brand-logo-pill img {
+    height:32px;
+    width:auto;
+    max-width:190px;
+    object-fit:contain;
+    display:block;
+}
+.brand-logo-fallback {
+    font-size:.8rem;
+    font-weight:750;
+    color:var(--ink);
+    letter-spacing:.04em;
+    padding:.18rem .2rem;
+}
 .hero {
     position:relative;overflow:hidden;isolation:isolate;margin:.5rem 0 .95rem;
     padding:clamp(1.3rem,2.7vw,2.05rem);
@@ -503,6 +541,8 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
     .hero {margin-top:.25rem;}
     .hero p {font-size:.85rem;}
     .route-line {gap:.55rem;}
+    .brand-logo-pill {padding:.28rem .58rem;}
+    .brand-logo-pill img {height:24px;max-width:130px;}
     [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .st-key-campus_nav_order) {
         display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem;
     }
@@ -603,7 +643,16 @@ def fallback_food_svg_uri(bg, accent, dish_kind):
 @st.cache_data(show_spinner=False)
 def _encode_image_file(path_str, modified_ns):
     path = Path(path_str)
-    mime = mimetypes.guess_type(path.name)[0] or "image/jpeg"
+    ext_mime = {
+        ".png": "image/png",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".jfif": "image/jpeg",
+        ".webp": "image/webp",
+        ".avif": "image/avif",
+        ".svg": "image/svg+xml",
+    }
+    mime = ext_mime.get(path.suffix.lower()) or mimetypes.guess_type(path.name)[0] or "image/jpeg"
     raw = base64.b64encode(path.read_bytes()).decode("ascii")
     return f"data:{mime};base64,{raw}"
 
@@ -627,6 +676,25 @@ def get_food_image_uri(food_name):
     meta = FOOD_CATALOG.get(food_name, {})
     bg, accent, kind = meta.get("style", ("#f3f7f7", "#08786d", "rice"))
     return fallback_food_svg_uri(bg, accent, kind)
+
+
+def get_logo_uri():
+    """Load TAR UMT logo from project root, assets/, images/, or food_images/."""
+    allowed_exts = {".png", ".jpg", ".jpeg", ".webp", ".svg", ".jfif", ".avif"}
+    search_dirs = (BASE_DIR, BASE_DIR / "assets", BASE_DIR / "images", FOOD_IMAGE_DIR)
+    target_names = {"tarumtlogo", "tarumt", "logo"}
+
+    for folder in search_dirs:
+        if not folder.is_dir():
+            continue
+        for candidate in sorted(folder.iterdir()):
+            if not candidate.is_file() or candidate.suffix.lower() not in allowed_exts:
+                continue
+            stem = _normalize_name(candidate.name.split(".")[0])
+            if stem in target_names or "tarumt" in stem:
+                return _encode_image_file(str(candidate), candidate.stat().st_mtime_ns)
+    return None
+
 
 def model_available(model):
     return model == RANDOM_BASELINE or (BASE_DIR / MODEL_FILES[model]).is_file()
@@ -1414,11 +1482,22 @@ env = make_env()
 has_tracking = (compare_mission is not None) if mode == "compare" else (mission is not None)
 has_summary = (compare_results is not None) if mode == "compare" else (result is not None)
 
+logo_uri = get_logo_uri()
+logo_inner = (
+    f'<img src="{logo_uri}" alt="TAR UMT Logo"/>'
+    if logo_uri
+    else '<span class="brand-logo-fallback">TAR UMT</span>'
+)
+
 st.markdown(
+    '<div class="app-header">'
     '<div class="app-brand">'
     '<div class="brand-mark" aria-hidden="true">↗</div>'
     '<div><div class="brand-main">Campus Delivery</div>'
-    '<div class="brand-campus">TAR UMT</div></div></div>',
+    '<div class="brand-campus">TAR UMT</div></div>'
+    '</div>'
+    f'<div class="brand-logo-pill">{logo_inner}</div>'
+    '</div>',
     unsafe_allow_html=True,
 )
 
