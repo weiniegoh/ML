@@ -151,9 +151,10 @@ PLAYER_TEMPLATE = r"""<!DOCTYPE html>
 
   /* Bottom-left step log */
   #logBox {
-    left:12px; bottom:44px; width:calc(100% - 282px); max-width:660px;
-    font-size:11.5px; line-height:1.5; padding:8px 11px;
+    left:12px; right:270px; bottom:46px; height:80px;
+    font-size:11.5px; line-height:1.45; padding:8px 12px;
     font-family:ui-monospace, Menlo, Consolas, monospace;
+    display:flex; flex-direction:column; justify-content:center;
   }
   #logBox div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #logBox .sys { color:#7dd3fc; }
@@ -177,7 +178,7 @@ PLAYER_TEMPLATE = r"""<!DOCTYPE html>
   @media (max-width: 860px) {
     #hudRewards, #sparkPanel { display:none; }
     #right { width:210px; }
-    #logBox { width:calc(100% - 24px); bottom:46px; }
+    #logBox { left:12px; right:12px; bottom:46px; }
     #legendBar { right:12px; }
   }
 </style></head>
@@ -277,38 +278,42 @@ const ICON_OFFSETS = {
 };
 
 // Map projection (fits classic [-7..104] x [0..106] cleanly to the left of the right HUD)
-const X_MIN = -7, X_MAX = 104, Y_MIN = 0, Y_MAX = 106;
-let mapBox = { x: 12, y: 60, w: 600, h: 520, scale: 5 };
+// Separate X/Y scaling so the campus stretches wide like the original 2D map
+const X_MIN = -1, X_MAX = 101, Y_MIN = 1, Y_MAX = 100;
+let mapBox = { x: 12, y: 58, w: 600, h: 520, scaleX: 6, scaleY: 5, scale: 5 };
 
 function computeViewport() {
-  const rightReserved = W > 860 ? 270 : 14;
-  const topReserved = 62;
-  const bottomReserved = 148;
-  const vx = 14;
-  const vy = topReserved;
-  const vw = Math.max(260, W - vx - rightReserved);
-  const vh = Math.max(220, H - vy - bottomReserved);
+  const rightReserved = W > 860 ? 270 : 12;
+  const topReserved = 58;
+  const bottomReserved = 136; // leaves clean room for logBox + legendBar below the map
+  const bgX = 12;
+  const bgY = topReserved;
+  const bgW = Math.max(260, W - bgX - rightReserved);
+  const bgH = Math.max(220, H - bgY - bottomReserved);
 
-  const worldW = X_MAX - X_MIN;
-  const worldH = Y_MAX - Y_MIN;
-  const scale = Math.min(vw / worldW, vh / worldH);
-  const drawW = worldW * scale;
-  const drawH = worldH * scale;
+  const padX = 18;
+  const padY = 14;
+  const drawW = Math.max(200, bgW - padX * 2);
+  const drawH = Math.max(180, bgH - padY * 2);
+  const scaleX = drawW / (X_MAX - X_MIN);
+  const scaleY = drawH / (Y_MAX - Y_MIN);
+
   mapBox = {
-    x: vx + (vw - drawW) / 2,
-    y: vy + (vh - drawH) / 2,
+    x: bgX + padX,
+    y: bgY + padY,
     w: drawW,
     h: drawH,
-    scale: scale,
-    // Full background panel box
-    bgX: 12, bgY: 58, bgW: Math.max(260, W - 12 - rightReserved), bgH: Math.max(220, H - 58 - 46)
+    scaleX: scaleX,
+    scaleY: scaleY,
+    scale: Math.min(scaleX, scaleY),
+    bgX: bgX, bgY: bgY, bgW: bgW, bgH: bgH
   };
 }
 
 function toPx(wx, wy) {
   return [
-    mapBox.x + (wx - X_MIN) * mapBox.scale,
-    mapBox.y + (Y_MAX - wy) * mapBox.scale
+    mapBox.x + (wx - X_MIN) * mapBox.scaleX,
+    mapBox.y + (Y_MAX - wy) * mapBox.scaleY
   ];
 }
 
@@ -706,19 +711,20 @@ function drawScene(i, u, pose, dt, simTime) {
   // Soft green lawn patches
   MEADOWS.forEach(function (m) {
     const p1 = toPx(m[0], m[1] + m[3]);
-    const rw = m[2] * mapBox.scale;
-    const rh = m[3] * mapBox.scale;
+    const rw = m[2] * mapBox.scaleX;
+    const rh = m[3] * mapBox.scaleY;
     roundRectPath(p1[0], p1[1], rw, rh, 1.5 * mapBox.scale);
     ctx.fillStyle = PATCH_COL;
     ctx.fill();
   });
 
   // Trees
-  const treeR = Math.max(3.5, 1.15 * mapBox.scale);
+  const treeR = Math.max(4.0, 1.15 * mapBox.scale);
+  const treeRy = Math.max(3.2, 1.15 * mapBox.scaleY);
   TREES.forEach(function (tr) {
     const p = toPx(tr[0], tr[1]);
     ctx.beginPath();
-    ctx.ellipse(p[0], p[1], treeR * 1.25, treeR * 0.85, 0, 0, Math.PI * 2);
+    ctx.ellipse(p[0], p[1], treeRx, treeRy, 0, 0, Math.PI * 2);
     ctx.fillStyle = "#5d9a54";
     ctx.fill();
     ctx.strokeStyle = "#3b7134";
@@ -791,7 +797,7 @@ function drawScene(i, u, pose, dt, simTime) {
   });
 
   // Building / landmark icons & labels (exact same layout as original draw_map)
-  const iconScale = clamp(mapBox.scale / 6.2, 0.72, 1.02);
+  const iconScale = clamp(mapBox.scale / 5.5, 0.78, 1.05);
   WORLD.nodes.forEach(function (n) {
     const p = toPx(n.x, n.y);
     const off = ICON_OFFSETS[n.id] || [4, 15];
