@@ -113,7 +113,7 @@ function getTheme(tod, rainy) {
   if (tod === "Night") {
     return {
       isNight: true,
-      stageBg: "#0a1520",
+      stageBg: "#eef5f4",
       ground: rainy ? "#0d1b2a" : "#112336",
       patch: rainy ? "#13263a" : "#172f46",
       border: "#223c54",
@@ -132,7 +132,7 @@ function getTheme(tod, rainy) {
   if (tod === "Evening") {
     return {
       isNight: false,
-      stageBg: "#f6eee5",
+      stageBg: "#eef5f4",
       ground: rainy ? "#dccab6" : "#f3d7b3",
       patch: rainy ? "#cbb7a0" : "#e6c192",
       border: "#dfb98c",
@@ -167,13 +167,7 @@ function getTheme(tod, rainy) {
   };
 }
 
-function applyStageThemeClass(tod) {
-  const st = document.getElementById("stage");
-  st.classList.remove("theme-day", "theme-evening", "theme-night");
-  if (tod === "Night") st.classList.add("theme-night");
-  else if (tod === "Evening") st.classList.add("theme-evening");
-  else st.classList.add("theme-day");
-}
+function applyStageThemeClass(tod) {}
 
 function drawAtmosphereLayer(c, box, tod, rainy, theme, simTime) {
   if (tod === "Evening" || tod === "Night") {

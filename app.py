@@ -1228,8 +1228,7 @@ elif page == "tracking":
             st.session_state.campus_compare_results = compare_results
 
         first_res = next(iter(compare_results.values()))
-        apply_tracking_page_theme(first_res["weather"], first_res["time_of_day"])
-
+       
         hero(
             "Comparison live tracking",
             f'{order["food"]} · {len(models)} models running on identical campus conditions',
@@ -1334,7 +1333,6 @@ elif page == "tracking":
                 st.stop()
             st.session_state.campus_result = result
 
-        apply_tracking_page_theme(result["weather"], result["time_of_day"])
 
         hero("Track your delivery", f'{order["food"]} · {model}', order_id)
         route_strip(
