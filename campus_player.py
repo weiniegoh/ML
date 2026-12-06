@@ -5,7 +5,7 @@ Browser-side 2D live tracking player for the TAR UMT campus delivery app.
 Supports:
   1. Single-model 2D live tracking (`build_player_html`)
   2. Single-map multi-model comparison with color-coded routes, live ranking,
-     consistent per-model detail HUD, and separated per-model step logs (`build_compare_player_html`)
+     consistent per-model detail HUD, and fixed equal-width column step logs (`build_compare_player_html`)
 Includes Day / Evening (amber sunset) / Night (dark mode with moon & stars) themes
 and tactile 3D card styling.
 """
@@ -75,7 +75,7 @@ def compare_player_height(num_models=None):
 
 
 def build_compare_player_html(world, results_by_model, meta, height=None):
-    """Return a single-map multi-model 2D player with distinct route colors, live ranking, and per-model logs."""
+    """Return a single-map multi-model 2D player with distinct route colors, live ranking, and equal-width column logs."""
     runs = []
     for model_name, res in results_by_model.items():
         runs.append({
@@ -593,7 +593,6 @@ function drawIconSprite(cx, cy, w, h, scale, flipX, fn) {
 function drawWaypointIcon(cx, cy, name, isPickup, sc) {
   const n = name.toLowerCase();
   if (n.startsWith("roof top")) return false;
-  // Soft 3D ground shadow under each landmark
   ctx.beginPath();
   ctx.ellipse(cx, cy + 9 * sc, 11 * sc, 4 * sc, 0, 0, Math.PI * 2);
   ctx.fillStyle = THEME.isNight ? "rgba(0,0,0,0.45)" : "rgba(20,44,60,0.16)";
@@ -862,7 +861,6 @@ function drawScene(i, u, pose, dt, simTime) {
   ctx.fillStyle = THEME.stageBg;
   ctx.fillRect(0, 0, W, H);
 
-  // Subtle 3D elevation shadow behind map box
   ctx.save();
   ctx.shadowColor = THEME.isNight ? "rgba(0,0,0,0.55)" : "rgba(16, 44, 60, 0.14)";
   ctx.shadowBlur = 14;
@@ -1048,8 +1046,8 @@ requestAnimationFrame(frame);
 # ==============================================================================================
 # 2. SINGLE-MAP MULTI-MODEL COMPARISON PLAYER TEMPLATE
 #    - Consistent Right HUD (Live Ranking + Focused Model Status / Action / Rewards)
-#    - Separated Per-Model Step Log Tabs
-#    - Day / Evening / Night (Dark Mode + Moon) + 3D Card Styling
+#    - Fixed Equal-Width Side-by-Side Column Step Logs separated by crisp "|" dividers
+#    - Day / Evening / Night (Dark Mode + Moon) + Tactile 3D Card Styling
 # ==============================================================================================
 COMPARE_TEMPLATE = r"""<!DOCTYPE html>
 <html><head><meta charset="utf-8">
@@ -1176,11 +1174,7 @@ COMPARE_TEMPLATE = r"""<!DOCTYPE html>
   .rk-badge.bad { background:rgba(248,113,113,.22); color:#fca5a5; }
   .rk-hint { font-size:10px; color:var(--muted); margin-top:4px; text-align:right; }
 
-  /* Consistent Status HUD rows (matches Single Model) */
-  .row {
-    display:flex; justify-content:space-between; gap:8px;
-    font-size:12px; padding:2px 0;
-  }
+  .row { display:flex; justify-content:space-between; gap:8px; font-size:12px; padding:2px 0; }
   .row span:first-child { color:var(--muted); }
   .row span:last-child { font-weight:700; text-align:right; color:var(--ink); }
   .bad { color:#ff8a7a !important; }
@@ -1210,41 +1204,48 @@ COMPARE_TEMPLATE = r"""<!DOCTYPE html>
   details.rw-details summary::-webkit-details-marker { display:none; }
   details.rw-details[open] summary { margin-bottom:5px; }
 
-  /* Separated per-model step log box with clickable model tabs */
+  /* Fixed equal-width side-by-side column log box separated by straight "|" dividers */
   #logPanel {
-    left:12px; right:306px; bottom:50px; height:112px;
-    padding:7px 10px 8px; display:flex; flex-direction:column; gap:5px;
+    left:12px; right:306px; bottom:50px; height:118px;
+    padding:7px 8px; overflow:hidden;
   }
-  #logTabs {
-    display:flex; flex-wrap:wrap; align-items:center; gap:5px; flex:none;
+  #logGrid {
+    display:grid; width:100%; height:100%;
   }
-  .log-tab {
-    display:inline-flex; align-items:center; gap:5px;
-    font:inherit; font-size:11px; font-weight:700; color:#cbd5e1;
-    background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12);
-    border-bottom:2px solid rgba(0,0,0,.4);
-    border-radius:7px; padding:3px 8px; cursor:pointer;
-    transition:all .12s ease;
+  .log-col {
+    display:flex; flex-direction:column; min-width:0; height:100%;
+    padding:2px 10px;
+    border-left:1.5px solid rgba(148, 210, 210, 0.35);
+    cursor:pointer; border-radius:4px;
+    transition:background .15s ease;
   }
-  .log-tab:hover { background:rgba(255,255,255,.15); color:#ffffff; }
-  .log-tab.active {
-    background:#ffffff; color:#0f2936; border-color:#ffffff;
-    box-shadow:0 2px 6px rgba(0,0,0,.25);
+  .log-col:first-child { border-left:none; padding-left:4px; }
+  .log-col:last-child { padding-right:4px; }
+  .log-col:hover { background:rgba(255, 255, 255, 0.05); }
+  .log-col.active { background:rgba(45, 212, 191, 0.11); }
+  .log-col-hdr {
+    flex:none; display:flex; align-items:center; justify-content:space-between; gap:6px;
+    font-size:11px; font-weight:750; color:#f8fafc;
+    padding-bottom:4px; margin-bottom:4px;
+    border-bottom:1px solid rgba(255,255,255,0.14);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
   }
-  .log-tab i { display:inline-block; width:8px; height:8px; border-radius:50%; }
-  #logBody {
+  .log-col-title { display:flex; align-items:center; gap:6px; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+  .log-col-hdr i { width:8px; height:8px; border-radius:50%; flex:none; }
+  .log-col-cnt { font-size:10px; color:var(--muted); font-weight:600; flex:none; }
+  .log-col-body {
     flex:1; min-height:0; overflow-y:auto;
-    font-size:11.5px; line-height:1.48;
+    font-size:11px; line-height:1.48;
     font-family:ui-monospace, Menlo, Consolas, monospace;
-    padding-right:4px;
+    padding-right:3px;
   }
-  #logBody::-webkit-scrollbar { width:4px; }
-  #logBody::-webkit-scrollbar-thumb { background:rgba(148,163,184,.35); border-radius:99px; }
-  #logBody div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  #logBody .sys { color:#7dd3fc; }
-  #logBody .warn { color:#fcd34d; }
-  #logBody .err { color:#fca5a5; }
-  #logBody .good { color:#86efac; }
+  .log-col-body::-webkit-scrollbar { width:3px; }
+  .log-col-body::-webkit-scrollbar-thumb { background:rgba(148,163,184,.35); border-radius:99px; }
+  .log-col-body div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .log-col-body .sys { color:#7dd3fc; }
+  .log-col-body .warn { color:#fcd34d; }
+  .log-col-body .err { color:#fca5a5; }
+  .log-col-body .good { color:#86efac; }
 
   /* Tactile 3D Legend bar */
   #legendBar {
@@ -1302,7 +1303,7 @@ COMPARE_TEMPLATE = r"""<!DOCTYPE html>
         <span class="sub" id="syncPill">Step 0</span>
       </div>
       <div class="rk-list" id="rkList"></div>
-      <div class="rk-hint">Click any model to inspect details &amp; steps</div>
+      <div class="rk-hint">Click any model or log column to inspect</div>
     </div>
 
     <div class="panel" id="hudStatus">
@@ -1335,8 +1336,7 @@ COMPARE_TEMPLATE = r"""<!DOCTYPE html>
   </div>
 
   <div class="panel" id="logPanel">
-    <div id="logTabs"></div>
-    <div id="logBody"></div>
+    <div id="logGrid"></div>
   </div>
   <div id="legendBar"></div>
 </div>
@@ -1402,7 +1402,7 @@ let mapBox = { x: 12, y: 60, w: 600, h: 520, scaleX: 6, scaleY: 5, scale: 5 };
 function computeViewport() {
   const rightReserved = W > 900 ? 306 : 12;
   const topReserved = 62;
-  const bottomReserved = 172; // room for tabbed per-model step log + legend bar
+  const bottomReserved = 178; // room for equal-width column log + legend bar
   const bgX = 12;
   const bgY = topReserved;
   const bgW = Math.max(260, W - bgX - rightReserved);
@@ -1640,22 +1640,28 @@ $("legendBar").innerHTML =
   '<span class="leg-item"><i class="leg-dot" style="background:#ea580c"></i>Pickup</span>' +
   '<span class="leg-item"><i class="leg-dot" style="background:#10b981"></i>Destination</span>';
 
-// Build separated per-model log tabs
-const logTabs = $("logTabs"), logBody = $("logBody");
-function renderLogTabs() {
-  logTabs.innerHTML = models.map(function (m) {
-    const active = m.idx === focusedIdx ? " active" : "";
-    return '<button class="log-tab' + active + '" data-idx="' + m.idx + '">' +
-      '<i style="background:' + m.style.color + '"></i>' + escHtml(m.run.model) + '</button>';
-  }).join("");
-  Array.from(logTabs.querySelectorAll(".log-tab")).forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      selectModel(parseInt(btn.getAttribute("data-idx"), 10));
-    });
-  });
-}
+// Build equal fixed-width side-by-side log columns separated by straight "|" dividers
+const logGrid = $("logGrid");
+logGrid.style.gridTemplateColumns = "repeat(" + Math.max(1, models.length) + ", minmax(0, 1fr))";
+const logColEls = models.map(function (m) {
+  const col = document.createElement("div");
+  col.className = "log-col" + (m.idx === focusedIdx ? " active" : "");
+  col.innerHTML =
+    '<div class="log-col-hdr">' +
+      '<span class="log-col-title"><i style="background:' + m.style.color + '"></i>' + escHtml(m.run.model) + '</span>' +
+      '<span class="log-col-cnt">0 steps</span>' +
+    '</div>' +
+    '<div class="log-col-body"><div class="sys">Ready at pickup...</div></div>';
+  col.addEventListener("click", function () { selectModel(m.idx); });
+  logGrid.appendChild(col);
+  return {
+    col: col,
+    cnt: col.querySelector(".log-col-cnt"),
+    body: col.querySelector(".log-col-body")
+  };
+});
 
-let logCacheKey = "";
+let lastLogCounts = models.map(() => -1);
 let hudKey = "";
 let rankKey = "";
 
@@ -1664,18 +1670,19 @@ function selectModel(idx) {
   focusedIdx = idx;
   rankKey = "";
   hudKey = "";
-  logCacheKey = "";
-  renderLogTabs();
+  logColEls.forEach(function (el, i) {
+    el.col.className = "log-col" + (i === focusedIdx ? " active" : "");
+  });
 }
 
 const ACTION_TEXT = function (f) {
   if (!f) return "Ready at pickup";
   switch (f.outcome) {
-    case "move": return "Move to " + NODE[f.to].name + (f.rainViolation ? " (uncovered in rain!)" : "");
+    case "move": return "Move → " + NODE[f.to].name + (f.rainViolation ? " (rain!)" : "");
     case "goal": return "Arrived at " + NODE[f.to].name;
     case "wait": return "Wait (obstacle ahead)";
-    case "retreat": return "Retreat (junction blocked)";
-    case "sidestep": return "Sidestep to " + NODE[f.to].name;
+    case "retreat": return "Retreat (blocked)";
+    case "sidestep": return "Sidestep → " + NODE[f.to].name;
     case "sidestep_failed": return "Sidestep failed";
     case "invalid": return "Invalid action";
     case "insufficient_battery": return "Not enough battery";
@@ -1785,7 +1792,7 @@ function sharedObstacles(kind, t) {
   return out;
 }
 
-// ============================== Live Ranking + Consistent Model HUD + Separated Log ==============================
+// ============================== Live Ranking + Model HUD + Equal-Width Column Logs ==============================
 const rkList = $("rkList");
 
 function renderLiveRanking(ranked, stepDisplay, allEnded) {
@@ -1853,30 +1860,33 @@ function renderFocusedHud(st) {
   $("hCum").style.color = st.score < 0 ? "#fca5a5" : "#86efac";
 }
 
-function renderFocusedLog(st, t) {
-  if (!st) return;
-  const fr = st.m.run.frames || [];
-  const count = t < 0 ? 0 : (st.done ? fr.length : Math.min(fr.length, st.i + 1));
-  const key = st.m.idx + ":" + count;
-  if (key === logCacheKey) return;
-  logCacheKey = key;
+function renderAllColumnLogs(states, t) {
+  const stepPrefix = models.length >= 4 ? "S" : "STEP ";
+  states.forEach(function (st) {
+    const idx = st.m.idx;
+    const fr = st.m.run.frames || [];
+    const count = t < 0 ? 0 : (st.done ? fr.length : Math.min(fr.length, st.i + 1));
+    if (count === lastLogCounts[idx]) return;
+    lastLogCounts[idx] = count;
 
-  const lines = [];
-  lines.push({
-    cls: "sys",
-    text: "[" + st.m.run.model.toUpperCase() + "] " + META.food + " (" + NODE[META.startId].name + " → " + NODE[META.targetId].name + ") · " + META.weather + " / " + META.tod
+    const colEl = logColEls[idx];
+    colEl.cnt.textContent = count + (count === 1 ? " step" : " steps");
+    if (count === 0) {
+      colEl.body.innerHTML = '<div class="sys">Ready at ' + escHtml(NODE[META.startId].name) + '</div>';
+      return;
+    }
+
+    const html = [];
+    for (let k = 0; k < count; k++) {
+      const f = fr[k];
+      const cls = (f.outcome === "wait" || f.outcome === "retreat") ? "warn"
+        : (f.outcome === "goal" ? "good" : (/collision|depleted|timeout/.test(f.outcome) ? "err" : ""));
+      const txt = "[" + stepPrefix + f.step + "] " + ACTION_TEXT(f) + " (" + (f.reward > 0 ? "+" : "") + f.reward + ")";
+      html.push('<div class="' + cls + '" title="' + escHtml(txt) + '">' + escHtml(txt) + "</div>");
+    }
+    colEl.body.innerHTML = html.join("");
+    colEl.body.scrollTop = colEl.body.scrollHeight;
   });
-  for (let k = 0; k < count; k++) {
-    const f = fr[k];
-    const cls = (f.outcome === "wait" || f.outcome === "retreat") ? "warn"
-      : (f.outcome === "goal" ? "good" : (/collision|depleted|timeout/.test(f.outcome) ? "err" : ""));
-    lines.push({
-      cls: cls,
-      text: "[STEP " + f.step + "] " + ACTION_TEXT(f) + "  (" + (f.reward > 0 ? "+" : "") + f.reward + " pts | Bat " + f.battery + "/" + st.m.run.capacity + ")"
-    });
-  }
-  logBody.innerHTML = lines.map(l => '<div class="' + l.cls + '">' + escHtml(l.text) + "</div>").join("");
-  logBody.scrollTop = logBody.scrollHeight;
 }
 
 // ============================== Render Single Map with All Models ==============================
@@ -2015,7 +2025,6 @@ function drawScene(states, ranked, t, dt, simTime) {
   const rankOf = {};
   ranked.forEach((st, idx) => { rankOf[st.m.idx] = idx + 1; });
 
-  // Draw focused model on top so user can always follow it clearly
   const drawOrder = states.slice().sort(function (a, b) {
     if (a.m.idx === focusedIdx) return 1;
     if (b.m.idx === focusedIdx) return -1;
@@ -2063,7 +2072,8 @@ function notifyStreamlitFinished() {
 }
 
 function restartAll() {
-  T = -0.5; ended = false; rankKey = ""; hudKey = ""; logCacheKey = "";
+  T = -0.5; ended = false; rankKey = ""; hudKey = "";
+  lastLogCounts = models.map(() => -1);
   carFacingLeft.length = 0; playing = true; $("bPlay").innerHTML = "&#9208;";
 }
 
@@ -2092,7 +2102,7 @@ function frame(ts) {
 
   renderLiveRanking(ranked, stepDisplay, ended);
   renderFocusedHud(focusedState);
-  renderFocusedLog(focusedState, T);
+  renderAllColumnLogs(states, T);
   drawScene(states, ranked, T, dt, simTime);
 
   if (ended) notifyStreamlitFinished();
@@ -2112,7 +2122,6 @@ $("speed").addEventListener("change", function () { speed = parseFloat($("speed"
 window.addEventListener("resize", resize);
 window.addEventListener("keydown", function (e) { if (e.key === " ") { e.preventDefault && e.preventDefault(); $("bPlay").click(); } });
 
-renderLogTabs();
 resize();
 if (START_AT_END && !META.finished) notifyStreamlitFinished();
 requestAnimationFrame(frame);
