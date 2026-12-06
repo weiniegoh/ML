@@ -608,17 +608,25 @@ def _encode_image_file(path_str, modified_ns):
     return f"data:{mime};base64,{raw}"
 
 
+def _normalize_name(text):
+    return "".join(ch for ch in text.lower() if ch.isalnum())
+
+
 def get_food_image_uri(food_name):
-    """Auto-load real photo from food_images/<slug>.(jpg|jpeg|png|webp); updates instantly when added."""
+    """Auto-load matching photo from food_images/ (ignores spaces, underscores, case, and supports jfif/avif)."""
+    allowed_exts = {".jpg", ".jpeg", ".png", ".webp", ".jfif", ".avif"}
+    target_key = _normalize_name(food_name)
+
+    if FOOD_IMAGE_DIR.is_dir():
+        for candidate in FOOD_IMAGE_DIR.iterdir():
+            if candidate.is_file() and candidate.suffix.lower() in allowed_exts:
+                base_name = candidate.name.split(".")[0]
+                if _normalize_name(base_name) == target_key:
+                    return _encode_image_file(str(candidate), candidate.stat().st_mtime_ns)
+
     meta = FOOD_CATALOG.get(food_name, {})
-    slug = meta.get("slug", food_name.lower().replace(" ", "_"))
-    for ext in (".jpg", ".jpeg", ".png", ".webp"):
-        candidate = FOOD_IMAGE_DIR / f"{slug}{ext}"
-        if candidate.is_file():
-            return _encode_image_file(str(candidate), candidate.stat().st_mtime_ns)
     bg, accent, kind = meta.get("style", ("#f3f7f7", "#08786d", "rice"))
     return fallback_food_svg_uri(bg, accent, kind)
-
 
 def model_available(model):
     return model == RANDOM_BASELINE or (BASE_DIR / MODEL_FILES[model]).is_file()
