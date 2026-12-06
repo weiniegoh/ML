@@ -752,15 +752,24 @@ def draw_compare_charts(results_dict):
             )
     axes[1].set_ylim(0, max(max(steps), max(energy), 5) * 1.22)
 
-    # 3. Cumulative Reward per Step line chart
-    line_palette = ["#08786d", "#0284c7", "#d97706", "#7c3aed", "#dc2626"]
+    # 3. Cumulative Reward per Step line chart (matches map colors)
+    model_colors = {
+        "Q-Learning": "#0891b2",
+        "SARSA": "#7c3aed",
+        "A2C": "#ea580c",
+        "REINFORCE": "#059669",
+        "Random baseline": "#e11d48",
+    }
+    fallback_palette = ["#0891b2", "#7c3aed", "#ea580c", "#059669", "#e11d48"]
     for idx, (model_name, res) in enumerate(ranked):
         ys = [0] + [r["Cumulative Score"] for r in res["records"]]
         xs = list(range(len(ys)))
+        c = model_colors.get(model_name, fallback_palette[idx % len(fallback_palette)])
         axes[2].plot(
             xs, ys, marker="o", markersize=4, linewidth=2.2,
-            color=line_palette[idx % len(line_palette)], label=model_name,
+            color=c, label=model_name,
         )
+
     axes[2].axhline(0, color="#94a3b8", linewidth=1, linestyle=":")
     axes[2].set_title("Cumulative Reward by Step", fontsize=11, fontweight="bold", color="#142c3c", pad=10)
     axes[2].set_xlabel("Step", fontsize=9, color="#536b78")
