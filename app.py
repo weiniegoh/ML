@@ -460,18 +460,6 @@ def clear_all_models():
         st.session_state[f"cmp_chk_{m}"] = False
 
 
-def hero(title, description, tag=None):
-    badge = f'<span class="hero-tag">{escape(tag)}</span>' if tag else '<span class="hero-tag">RL Autonomous Navigation</span>'
-    st.markdown(
-        f'<div class="hero">'
-        f'<div class="hero-copy">{badge}<h1>{escape(title)}</h1><p>{escape(description)}</p></div>'
-        f'<div class="hero-glass"><span class="hero-pulse"></span>'
-        f'<div><div class="hero-glass-title">TAR UMT Campus Grid</div>'
-        f'<div class="hero-glass-val">36 Nodes · 25-Unit Battery</div></div></div>'
-        f'</div>',
-        unsafe_allow_html=True,
-    )
-
 def section_heading(container, title, aside=""):
     detail = f'<span class="aside">{escape(aside)}</span>' if aside else ""
     container.markdown(
