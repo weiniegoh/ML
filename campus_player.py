@@ -719,7 +719,7 @@ function drawScene(i, u, pose, dt, simTime) {
   });
 
   // Trees
-  const treeR = Math.max(4.0, 1.15 * mapBox.scale);
+  const treeRx = Math.max(4.0, 1.15 * mapBox.scaleX);
   const treeRy = Math.max(3.2, 1.15 * mapBox.scaleY);
   TREES.forEach(function (tr) {
     const p = toPx(tr[0], tr[1]);
