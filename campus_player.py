@@ -4,7 +4,10 @@ campus_player.py
 Browser-side 2D live tracking player for the TAR UMT campus delivery app.
 Supports:
   1. Single-model 2D live tracking (`build_player_html`)
-  2. Single-map multi-model synchronized race with color-coded routes & live ranking (`build_compare_player_html`)
+  2. Single-map multi-model comparison with color-coded routes, live ranking,
+     consistent per-model detail HUD, and separated per-model step logs (`build_compare_player_html`)
+Includes Day / Evening (amber sunset) / Night (dark mode with moon & stars) themes
+and tactile 3D card styling.
 """
 import json
 
@@ -54,7 +57,7 @@ def reward_rows(env):
     ]
 
 
-def build_player_html(world, result, meta, height=760):
+def build_player_html(world, result, meta, height=780):
     """Return one self-contained HTML page that plays a single recorded 2D delivery."""
     payload = {
         "world": world,
@@ -68,11 +71,11 @@ def build_player_html(world, result, meta, height=760):
 
 def compare_player_height(num_models=None):
     """Unified full-size 2D map height for multi-model comparison."""
-    return 760
+    return 820
 
 
 def build_compare_player_html(world, results_by_model, meta, height=None):
-    """Return a single-map multi-model 2D player with distinct route colors and live ranking."""
+    """Return a single-map multi-model 2D player with distinct route colors, live ranking, and per-model logs."""
     runs = []
     for model_name, res in results_by_model.items():
         runs.append({
@@ -97,6 +100,163 @@ def build_compare_player_html(world, results_by_model, meta, height=None):
 
 
 # ==============================================================================================
+# SHARED 2D SCENE + DAY / EVENING / NIGHT THEME RENDERER (JS SNIPPET)
+# ==============================================================================================
+THEME_RENDER_JS = r"""
+const STARS = [
+  [0.08,0.10,1.4],[0.15,0.22,1.1],[0.24,0.08,1.5],[0.36,0.14,1.0],[0.48,0.07,1.3],
+  [0.62,0.12,1.2],[0.74,0.08,1.6],[0.82,0.18,1.1],[0.91,0.09,1.5],[0.95,0.24,1.2],
+  [0.05,0.34,1.0],[0.88,0.36,1.3],[0.12,0.78,1.2],[0.86,0.82,1.4],[0.94,0.68,1.1]
+];
+
+function getTheme(tod, rainy) {
+  if (tod === "Night") {
+    return {
+      isNight: true,
+      stageBg: "#0a1520",
+      ground: rainy ? "#0d1b2a" : "#112336",
+      patch: rainy ? "#13263a" : "#172f46",
+      border: "#223c54",
+      treeFill: "#265942",
+      treeStroke: "#153828",
+      roadCovered: "#7699b8",
+      roadUncovered: "#f59e0b",
+      nodeDot: "#94a3b8",
+      labelText: "#eef7ff",
+      labelStroke: "#0d1b2a",
+      rainColor: "rgba(186, 230, 253, 0.52)",
+      skyGradTop: "rgba(8, 18, 42, 0.36)",
+      skyGradBot: "rgba(8, 18, 42, 0.0)"
+    };
+  }
+  if (tod === "Evening") {
+    return {
+      isNight: false,
+      stageBg: "#f6eee5",
+      ground: rainy ? "#dccab6" : "#f3d7b3",
+      patch: rainy ? "#cbb7a0" : "#e6c192",
+      border: "#dfb98c",
+      treeFill: "#5c8c4a",
+      treeStroke: "#3c612d",
+      roadCovered: "#57534e",
+      roadUncovered: "#c2410c",
+      nodeDot: "#574436",
+      labelText: "#3a1d0b",
+      labelStroke: rainy ? "#dccab6" : "#f3d7b3",
+      rainColor: "rgba(95, 118, 148, 0.44)",
+      skyGradTop: "rgba(255, 126, 46, 0.25)",
+      skyGradBot: "rgba(255, 198, 112, 0.03)"
+    };
+  }
+  return {
+    isNight: false,
+    stageBg: "#eef5f4",
+    ground: rainy ? "#d4e6ef" : "#dcead1",
+    patch: rainy ? "#bdd6e3" : "#c6dcb5",
+    border: "#c5dad6",
+    treeFill: "#5d9a54",
+    treeStroke: "#3b7134",
+    roadCovered: "#64748b",
+    roadUncovered: "#ad7411",
+    nodeDot: "#50666e",
+    labelText: "#143c42",
+    labelStroke: rainy ? "#d4e6ef" : "#dcead1",
+    rainColor: "rgba(62, 120, 178, 0.42)",
+    skyGradTop: "rgba(255, 255, 255, 0.0)",
+    skyGradBot: "rgba(255, 255, 255, 0.0)"
+  };
+}
+
+function applyStageThemeClass(tod) {
+  const st = document.getElementById("stage");
+  st.classList.remove("theme-day", "theme-evening", "theme-night");
+  if (tod === "Night") st.classList.add("theme-night");
+  else if (tod === "Evening") st.classList.add("theme-evening");
+  else st.classList.add("theme-day");
+}
+
+function drawAtmosphereLayer(c, box, tod, rainy, theme, simTime) {
+  if (tod === "Evening" || tod === "Night") {
+    const grad = c.createLinearGradient(box.bgX, box.bgY, box.bgX, box.bgY + box.bgH * 0.55);
+    grad.addColorStop(0, theme.skyGradTop);
+    grad.addColorStop(1, theme.skyGradBot);
+    c.fillStyle = grad;
+    c.fillRect(box.bgX, box.bgY, box.bgW, box.bgH * 0.55);
+  }
+
+  // Night stars + glowing crescent moon in upper-right corner of map
+  if (tod === "Night") {
+    STARS.forEach(function (s, idx) {
+      const tw = 0.35 + 0.65 * Math.abs(Math.sin(simTime * 1.8 + idx * 1.7));
+      const sx = box.bgX + s[0] * box.bgW;
+      const sy = box.bgY + s[1] * box.bgH;
+      c.beginPath();
+      c.arc(sx, sy, s[2], 0, Math.PI * 2);
+      c.fillStyle = "rgba(248, 250, 252, " + (tw * 0.85).toFixed(2) + ")";
+      c.fill();
+    });
+
+    const mx = box.bgX + box.bgW - 34;
+    const my = box.bgY + 32;
+    const glow = c.createRadialGradient(mx, my, 4, mx, my, 32);
+    glow.addColorStop(0, "rgba(254, 243, 199, 0.42)");
+    glow.addColorStop(1, "rgba(254, 243, 199, 0)");
+    c.fillStyle = glow;
+    c.beginPath(); c.arc(mx, my, 32, 0, Math.PI * 2); c.fill();
+
+    // Crescent moon
+    c.save();
+    c.beginPath(); c.arc(mx, my, 12.5, 0, Math.PI * 2);
+    c.fillStyle = "#fef08a"; c.fill();
+    c.beginPath(); c.arc(mx + 5.5, my - 3.5, 10.5, 0, Math.PI * 2);
+    c.fillStyle = theme.ground; c.fill();
+    c.restore();
+  } else if (tod === "Evening") {
+    // Warm golden setting sun in upper-right corner
+    const sx = box.bgX + box.bgW - 34;
+    const sy = box.bgY + 32;
+    const glow = c.createRadialGradient(sx, sy, 5, sx, sy, 34);
+    glow.addColorStop(0, "rgba(251, 146, 60, 0.55)");
+    glow.addColorStop(1, "rgba(251, 146, 60, 0)");
+    c.fillStyle = glow;
+    c.beginPath(); c.arc(sx, sy, 34, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(sx, sy, 12, 0, Math.PI * 2);
+    c.fillStyle = "#fb923c"; c.fill();
+    c.beginPath(); c.arc(sx, sy, 8.5, 0, Math.PI * 2);
+    c.fillStyle = "#fde68a"; c.fill();
+  } else {
+    // Crisp daylight sun
+    const sx = box.bgX + box.bgW - 32;
+    const sy = box.bgY + 30;
+    const glow = c.createRadialGradient(sx, sy, 4, sx, sy, 26);
+    glow.addColorStop(0, "rgba(250, 204, 21, 0.36)");
+    glow.addColorStop(1, "rgba(250, 204, 21, 0)");
+    c.fillStyle = glow;
+    c.beginPath(); c.arc(sx, sy, 26, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(sx, sy, 9.5, 0, Math.PI * 2);
+    c.fillStyle = "#facc15"; c.fill();
+    c.strokeStyle = "#fef08a"; c.lineWidth = 1.6; c.stroke();
+  }
+
+  // Small weather/time badge pill under the celestial icon
+  const badgeTxt = (tod === "Night" ? "🌙 Night" : (tod === "Evening" ? "🌇 Evening" : "☀️ Day")) + (rainy ? " · 🌧️ Rain" : "");
+  c.font = "700 10.5px Inter, sans-serif";
+  const bw = c.measureText(badgeTxt).width + 16;
+  const bx = box.bgX + box.bgW - bw - 12;
+  const by = box.bgY + 54;
+  roundRectPath(bx, by, bw, 20, 999);
+  c.fillStyle = tod === "Night" ? "rgba(15, 32, 52, 0.86)" : (tod === "Evening" ? "rgba(92, 42, 16, 0.78)" : "rgba(20, 44, 60, 0.78)");
+  c.fill();
+  c.strokeStyle = tod === "Night" ? "rgba(148, 197, 255, 0.35)" : "rgba(255, 255, 255, 0.25)";
+  c.lineWidth = 1; c.stroke();
+  c.fillStyle = "#f8fafc";
+  c.textAlign = "center"; c.textBaseline = "middle";
+  c.fillText(badgeTxt, bx + bw / 2, by + 10.5);
+}
+"""
+
+
+# ==============================================================================================
 # 1. SINGLE-MODEL 2D PLAYER TEMPLATE
 # ==============================================================================================
 PLAYER_TEMPLATE = r"""<!DOCTYPE html>
@@ -104,7 +264,7 @@ PLAYER_TEMPLATE = r"""<!DOCTYPE html>
 <style>
   :root {
     --ink:#e8f3f1; --muted:#9db8b4; --teal:#2dd4bf;
-    --panel:rgba(13,34,43,.92); --line:rgba(120,200,190,.24);
+    --line:rgba(130,210,200,.26);
   }
   * { box-sizing:border-box; }
   html, body {
@@ -113,15 +273,34 @@ PLAYER_TEMPLATE = r"""<!DOCTYPE html>
   }
   #stage {
     position:relative; width:100%; height:__HEIGHT__px; overflow:hidden;
-    border-radius:16px; background:#f0f7f6; border:1px solid #dce8e8;
+    border-radius:18px; background:#eef5f4;
+    border:1px solid #cfe0de; border-bottom:4px solid #b5cecb;
+    box-shadow:0 12px 28px rgba(14, 38, 48, 0.14);
     color:var(--ink); user-select:none;
+  }
+  #stage.theme-evening {
+    background:#f6eee5; border-color:#e2c4a0; border-bottom-color:#c99f72;
+  }
+  #stage.theme-night {
+    background:#0a1520; border-color:#20384e; border-bottom-color:#050c14;
+    box-shadow:0 14px 32px rgba(2, 8, 16, 0.55);
   }
   #cv { position:absolute; inset:0; width:100%; height:100%; display:block; }
 
+  /* Tactile 3D dark HUD blocks */
   .panel {
-    position:absolute; background:var(--panel); border:1px solid var(--line);
-    border-radius:12px; padding:10px 12px; backdrop-filter:blur(4px);
-    box-shadow:0 6px 20px rgba(10, 26, 34, 0.16);
+    position:absolute;
+    background:linear-gradient(180deg, #173a48 0%, #0d232d 100%);
+    border:1px solid var(--line);
+    border-bottom:3px solid #051117;
+    border-radius:13px; padding:10px 12px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.14), 0 8px 18px rgba(6, 18, 25, 0.28);
+  }
+  #stage.theme-night .panel {
+    background:linear-gradient(180deg, #162a3d 0%, #0d1b29 100%);
+    border-color:rgba(125, 190, 235, 0.26);
+    border-bottom-color:#040a11;
+    box-shadow:inset 0 1px 0 rgba(200,230,255,0.14), 0 9px 22px rgba(0, 0, 0, 0.5);
   }
   .hdr {
     font-size:11px; font-weight:800; letter-spacing:.9px;
@@ -133,22 +312,28 @@ PLAYER_TEMPLATE = r"""<!DOCTYPE html>
     gap:8px; padding:6px 10px;
   }
   .seg {
-    display:flex; gap:3px; background:rgba(255,255,255,.07);
-    border-radius:9px; padding:3px; align-items:center;
+    display:flex; gap:4px; background:rgba(0,0,0,.22);
+    border-radius:10px; padding:3px; align-items:center;
+    box-shadow:inset 0 2px 4px rgba(0,0,0,.35);
   }
   .seg button, .seg select {
     font:inherit; font-size:12px; font-weight:650; color:var(--ink);
-    background:transparent; border:0; border-radius:7px; padding:5px 9px; cursor:pointer;
+    background:linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.05));
+    border:1px solid rgba(255,255,255,.12);
+    border-bottom:2px solid rgba(0,0,0,.45);
+    border-radius:7px; padding:5px 10px; cursor:pointer;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16);
+    transition:transform .08s ease, background .15s ease;
   }
-  .seg select { background:rgba(255,255,255,.10); padding:5px 7px; }
   .seg select option { color:#10222e; }
-  .seg button:hover { background:rgba(255,255,255,.14); }
+  .seg button:hover { background:linear-gradient(180deg, rgba(45,212,191,.30), rgba(45,212,191,.14)); transform:translateY(-1px); }
+  .seg button:active { transform:translateY(1.5px); border-bottom-width:1px; }
   #orderTag { font-size:12px; color:var(--muted); padding:0 4px; }
   #orderTag b { color:var(--ink); }
 
   #right {
-    position:absolute; top:12px; right:12px; width:246px;
-    display:flex; flex-direction:column; gap:8px;
+    position:absolute; top:12px; right:12px; width:256px;
+    display:flex; flex-direction:column; gap:9px;
   }
   #right .panel { position:static; }
   .row {
@@ -160,11 +345,12 @@ PLAYER_TEMPLATE = r"""<!DOCTYPE html>
   .bad { color:#ff8a7a !important; }
   .ok { color:#5eead4 !important; }
   #batTrack {
-    height:7px; background:rgba(255,255,255,.15); border-radius:99px;
-    margin-top:6px; overflow:hidden;
+    height:8px; background:rgba(0,0,0,.32); border-radius:99px;
+    margin-top:6px; overflow:hidden; box-shadow:inset 0 2px 4px rgba(0,0,0,.4);
   }
   #batFill {
     height:100%; width:100%; background:#2dd4bf; border-radius:99px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.45);
     transition:width .25s ease;
   }
   #hudAction { font-size:13.5px; font-weight:700; color:#9be7ff; line-height:1.35; }
@@ -182,7 +368,7 @@ PLAYER_TEMPLATE = r"""<!DOCTYPE html>
   #sp { width:100%; height:56px; display:block; }
 
   #logBox {
-    left:12px; right:270px; bottom:46px; height:80px;
+    left:12px; right:280px; bottom:50px; height:84px;
     font-size:11.5px; line-height:1.45; padding:8px 12px;
     font-family:ui-monospace, Menlo, Consolas, monospace;
     display:flex; flex-direction:column; justify-content:center;
@@ -193,12 +379,25 @@ PLAYER_TEMPLATE = r"""<!DOCTYPE html>
   #logBox .err { color:#fca5a5; }
   #logBox .good { color:#86efac; }
 
+  /* Tactile 3D Legend bar (adapts to Day / Evening / Night) */
   #legendBar {
-    position:absolute; left:12px; bottom:10px; right:270px;
+    position:absolute; left:12px; bottom:10px; right:280px;
     display:flex; flex-wrap:wrap; align-items:center; justify-content:center;
-    gap:14px; font-size:11.5px; color:#142c3c; font-weight:500;
-    background:rgba(240,247,246,.92); border:1px solid #d5e4e2;
-    border-radius:10px; padding:5px 12px;
+    gap:14px; font-size:11.5px; color:#142c3c; font-weight:600;
+    background:linear-gradient(180deg, #ffffff 0%, #eaf3f2 100%);
+    border:1px solid #cce0dd; border-bottom:3px solid #b1ccc8;
+    border-radius:11px; padding:6px 12px;
+    box-shadow:inset 0 1px 0 #ffffff, 0 4px 10px rgba(16, 44, 60, 0.10);
+  }
+  #stage.theme-evening #legendBar {
+    background:linear-gradient(180deg, #fffaf2 0%, #f5e2c9 100%);
+    border-color:#e2c097; border-bottom-color:#c69a68; color:#3a1d0b;
+  }
+  #stage.theme-night #legendBar {
+    background:linear-gradient(180deg, #172b3e 0%, #0e1c2b 100%);
+    border-color:rgba(125, 190, 235, 0.25); border-bottom-color:#050b12;
+    color:#e2f1ff;
+    box-shadow:inset 0 1px 0 rgba(200,230,255,0.12), 0 6px 14px rgba(0, 0, 0, 0.45);
   }
   .leg-item { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
   .leg-line { display:inline-block; width:20px; height:0; border-top:3px solid; }
@@ -207,8 +406,8 @@ PLAYER_TEMPLATE = r"""<!DOCTYPE html>
 
   @media (max-width: 860px) {
     #hudRewards, #sparkPanel { display:none; }
-    #right { width:210px; }
-    #logBox { left:12px; right:12px; bottom:46px; }
+    #right { width:215px; }
+    #logBox { left:12px; right:12px; bottom:50px; }
     #legendBar { right:12px; }
   }
 </style></head>
@@ -260,11 +459,11 @@ PLAYER_TEMPLATE = r"""<!DOCTYPE html>
   <div id="legendBar">
     <span class="leg-item"><i class="leg-line" style="border-color:#0891b2"></i>Travelled route</span>
     <span class="leg-item"><i class="leg-line" style="border-color:#64748b;border-top-width:2px"></i>Covered path</span>
-    <span class="leg-item"><i class="leg-line" style="border-color:#ad7411;border-top-width:2px;border-top-style:dashed"></i>Uncovered path</span>
+    <span class="leg-item"><i class="leg-line" style="border-color:#f59e0b;border-top-width:2px;border-top-style:dashed"></i>Uncovered path</span>
     <span class="leg-item"><i class="leg-dot" style="background:#c35b17"></i>Pickup</span>
     <span class="leg-item"><i class="leg-dot" style="background:#087e73"></i>Destination</span>
-    <span class="leg-item"><span class="leg-char" style="color:#9a5300">P</span>Pedestrian</span>
-    <span class="leg-item"><span class="leg-char" style="color:#b42318">C</span>Car</span>
+    <span class="leg-item"><span class="leg-char" style="color:#d97706">P</span>Pedestrian</span>
+    <span class="leg-item"><span class="leg-char" style="color:#ef4444">C</span>Car</span>
   </div>
 </div>
 
@@ -278,7 +477,7 @@ WORLD.nodes.forEach(function (n) { NODE[n.id] = n; });
 
 const $ = function (id) { return document.getElementById(id); };
 const canvas = $("cv"), ctx = canvas.getContext("2d");
-let W = 900, H = 760, DPR = 1;
+let W = 900, H = 780, DPR = 1;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -289,8 +488,9 @@ function escHtml(s) {
 
 const TOD = META.tod;
 const RAINY = META.weather === "Rainy";
-const GROUND = RAINY ? "#dcebf0" : "#dcead1";
-const PATCH_COL = RAINY ? "#c6dce4" : "#c6dcb5";
+__THEME_RENDER_JS__
+const THEME = getTheme(TOD, RAINY);
+applyStageThemeClass(TOD);
 
 const MEADOWS = [
   [5, 88, 13, 7], [39, 82, 10, 5], [47, 49, 8, 6],
@@ -307,12 +507,12 @@ const ICON_OFFSETS = {
 };
 
 const X_MIN = -1, X_MAX = 101, Y_MIN = 1, Y_MAX = 100;
-let mapBox = { x: 12, y: 58, w: 600, h: 520, scaleX: 6, scaleY: 5, scale: 5 };
+let mapBox = { x: 12, y: 60, w: 600, h: 520, scaleX: 6, scaleY: 5, scale: 5 };
 
 function computeViewport() {
-  const rightReserved = W > 860 ? 270 : 12;
-  const topReserved = 58;
-  const bottomReserved = 136;
+  const rightReserved = W > 860 ? 280 : 12;
+  const topReserved = 62;
+  const bottomReserved = 144;
   const bgX = 12;
   const bgY = topReserved;
   const bgW = Math.max(260, W - bgX - rightReserved);
@@ -326,22 +526,14 @@ function computeViewport() {
   const scaleY = drawH / (Y_MAX - Y_MIN);
 
   mapBox = {
-    x: bgX + padX,
-    y: bgY + padY,
-    w: drawW,
-    h: drawH,
-    scaleX: scaleX,
-    scaleY: scaleY,
-    scale: Math.min(scaleX, scaleY),
+    x: bgX + padX, y: bgY + padY, w: drawW, h: drawH,
+    scaleX: scaleX, scaleY: scaleY, scale: Math.min(scaleX, scaleY),
     bgX: bgX, bgY: bgY, bgW: bgW, bgH: bgH
   };
 }
 
 function toPx(wx, wy) {
-  return [
-    mapBox.x + (wx - X_MIN) * mapBox.scaleX,
-    mapBox.y + (Y_MAX - wy) * mapBox.scaleY
-  ];
+  return [mapBox.x + (wx - X_MIN) * mapBox.scaleX, mapBox.y + (Y_MAX - wy) * mapBox.scaleY];
 }
 
 function roundRectPath(x, y, w, h, r) {
@@ -367,8 +559,7 @@ function fillStroke(fill, stroke, lw) {
 function drawIconSprite(cx, cy, w, h, scale, flipX, fn) {
   ctx.save();
   ctx.translate(cx, cy);
-  if (flipX) ctx.scale(-scale, scale);
-  else ctx.scale(scale, scale);
+  if (flipX) ctx.scale(-scale, scale); else ctx.scale(scale, scale);
   ctx.translate(-w / 2, -h / 2);
   const api = {
     rect: function (x, y, rw, rh, fill, stroke, lw) {
@@ -382,23 +573,17 @@ function drawIconSprite(cx, cy, w, h, scale, flipX, fn) {
     },
     poly: function (pts, fill, stroke, lw) {
       ctx.beginPath();
-      pts.forEach(function (p, idx) {
-        if (idx === 0) ctx.moveTo(p[0], h - p[1]); else ctx.lineTo(p[0], h - p[1]);
-      });
+      pts.forEach(function (p, idx) { if (idx === 0) ctx.moveTo(p[0], h - p[1]); else ctx.lineTo(p[0], h - p[1]); });
       ctx.closePath(); fillStroke(fill, stroke, lw);
     },
     line: function (pts, stroke, lw) {
       ctx.beginPath();
-      pts.forEach(function (p, idx) {
-        if (idx === 0) ctx.moveTo(p[0], h - p[1]); else ctx.lineTo(p[0], h - p[1]);
-      });
+      pts.forEach(function (p, idx) { if (idx === 0) ctx.moveTo(p[0], h - p[1]); else ctx.lineTo(p[0], h - p[1]); });
       ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke();
     },
     text: function (x, y, str, size, color) {
-      ctx.fillStyle = color;
-      ctx.font = "bold " + size + "px Inter, sans-serif";
-      ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(str, x, h - y);
+      ctx.fillStyle = color; ctx.font = "bold " + size + "px Inter, sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(str, x, h - y);
     }
   };
   fn(api);
@@ -408,6 +593,12 @@ function drawIconSprite(cx, cy, w, h, scale, flipX, fn) {
 function drawWaypointIcon(cx, cy, name, isPickup, sc) {
   const n = name.toLowerCase();
   if (n.startsWith("roof top")) return false;
+  // Soft 3D ground shadow under each landmark
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 9 * sc, 11 * sc, 4 * sc, 0, 0, Math.PI * 2);
+  ctx.fillStyle = THEME.isNight ? "rgba(0,0,0,0.45)" : "rgba(20,44,60,0.16)";
+  ctx.fill();
+
   drawIconSprite(cx, cy, 30, 26, sc, false, function (g) {
     if (isPickup) {
       g.rect(5, 5, 20, 10, "#d97706", "#92400e", 0.9);
@@ -434,20 +625,25 @@ function drawWaypointIcon(cx, cy, name, isPickup, sc) {
     } else {
       g.rect(5, 5, 20, 15, "#c4b49a", "#78664d", 0.95);
       g.poly([[3, 20], [15, 25], [27, 20]], "#8b7355", "#78664d", 0.95);
-      [9, 18].forEach(x => g.rect(x, 9, 5, 7, "#e0f2fe", "#64748b", 0.7));
+      [9, 18].forEach(x => g.rect(x, 9, 5, 7, THEME.isNight ? "#fde68a" : "#e0f2fe", "#64748b", 0.7));
     }
   });
   return true;
 }
 
 function drawRobotIcon(cx, cy, sc, bobPx, pulse) {
+  if (THEME.isNight) {
+    const glow = ctx.createRadialGradient(cx, cy + 4 * sc, 3, cx, cy + 4 * sc, 28 * sc);
+    glow.addColorStop(0, "rgba(56, 189, 248, 0.45)");
+    glow.addColorStop(1, "rgba(56, 189, 248, 0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(cx, cy + 4 * sc, 28 * sc, 0, Math.PI * 2); ctx.fill();
+  }
   ctx.beginPath();
   ctx.arc(cx, cy + 12 * sc, (14 + pulse * 2.5) * sc, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(8, 145, 178, 0.16)";
-  ctx.fill();
-  ctx.strokeStyle = "rgba(8, 145, 178, 0.45)";
-  ctx.lineWidth = 1.4;
-  ctx.stroke();
+  ctx.fillStyle = "rgba(8, 145, 178, 0.18)"; ctx.fill();
+  ctx.strokeStyle = THEME.isNight ? "#67e8f9" : "rgba(8, 145, 178, 0.5)";
+  ctx.lineWidth = 1.5; ctx.stroke();
 
   drawIconSprite(cx, cy - bobPx, 30, 38, sc * 1.08, false, function (g) {
     [9, 21].forEach(x => g.circle(x, 4, 3.6, "#334155", "#ffffff", 0.9));
@@ -461,6 +657,17 @@ function drawRobotIcon(cx, cy, sc, bobPx, pulse) {
       g.circle(x, 23, 1.3, "#0f172a", null, 0);
     });
   });
+}
+
+function drawActorTag(cx, cy, tag) {
+  ctx.font = "700 10px Inter, sans-serif";
+  const w = ctx.measureText(tag).width + 8;
+  roundRectPath(cx - w / 2, cy - 7, w, 14, 4);
+  ctx.fillStyle = THEME.isNight ? "rgba(15, 23, 42, 0.92)" : "rgba(255,255,255,0.90)";
+  ctx.fill();
+  ctx.fillStyle = THEME.isNight ? "#f8fafc" : "#334155";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(tag, cx, cy + 0.5);
 }
 
 function drawPedestrianIcon(cx, cy, sc, bobPx, tag) {
@@ -478,25 +685,13 @@ function drawCarIcon(cx, cy, sc, flipX, tag) {
     g.poly([[13, 14], [15, 19.5], [26, 19.5], [28, 14]], "#bae6fd", null, 0);
     g.rect(20, 14, 1, 5.5, "#b91c1c", null, 0);
     g.rbox(2, 6, 34, 8, 3, "#ef4444", "#7f1d1d", 1.2);
-    g.circle(33.5, 10, 1.5, "#fef08a", null, 0);
+    g.circle(33.5, 10, 1.8, "#fef08a", null, 0);
     [11, 27].forEach(function (x) {
       g.circle(x, 6, 4.2, "#1f2937", "#ffffff", 0.85);
       g.circle(x, 6, 1.6, "#9ca3af", null, 0);
     });
   });
   drawActorTag(cx, cy + 16 * sc, tag);
-}
-
-function drawActorTag(cx, cy, tag) {
-  ctx.font = "700 10px Inter, sans-serif";
-  const w = ctx.measureText(tag).width + 8;
-  roundRectPath(cx - w / 2, cy - 7, w, 14, 4);
-  ctx.fillStyle = "rgba(255,255,255,0.88)";
-  ctx.fill();
-  ctx.fillStyle = "#334155";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(tag, cx, cy + 0.5);
 }
 
 function frameDur(f) {
@@ -510,12 +705,7 @@ function frameDur(f) {
 
 const STARTS = [], DURS = [];
 let TOTAL = 0;
-FR.forEach(function (f) {
-  const d = frameDur(f);
-  STARTS.push(TOTAL);
-  DURS.push(d);
-  TOTAL += d;
-});
+FR.forEach(function (f) { const d = frameDur(f); STARTS.push(TOTAL); DURS.push(d); TOTAL += d; });
 const HOLD = 0.65;
 
 function locate(t) {
@@ -523,34 +713,21 @@ function locate(t) {
   if (t < 0) return { i: 0, u: 0 };
   if (t >= TOTAL) return { i: FR.length - 1, u: 1 };
   let i = 0;
-  for (let k = 0; k < FR.length; k++) {
-    if (t >= STARTS[k]) i = k;
-  }
+  for (let k = 0; k < FR.length; k++) { if (t >= STARTS[k]) i = k; }
   return { i: i, u: (t - STARTS[i]) / DURS[i] };
 }
 
 function poseAt(i, u) {
-  if (i < 0 || !FR[i]) {
-    const s = NODE[META.startId];
-    return { x: s.x, y: s.y, moving: false, wob: 0 };
-  }
+  if (i < 0 || !FR[i]) { const s = NODE[META.startId]; return { x: s.x, y: s.y, moving: false, wob: 0 }; }
   const f = FR[i], A = NODE[f.from], B = NODE[f.to];
   let x = A.x, y = A.y, moving = false, wob = 0;
   if (f.from !== f.to) {
-    const e = ease(u);
-    x = lerp(A.x, B.x, e);
-    y = lerp(A.y, B.y, e);
-    moving = u > 0.01 && u < 0.99;
+    const e = ease(u); x = lerp(A.x, B.x, e); y = lerp(A.y, B.y, e); moving = u > 0.01 && u < 0.99;
   } else if (f.outcome === "retreat") {
     let tx = A.x + 6, ty = A.y;
-    if (f.blocked !== null && f.blocked !== undefined && NODE[f.blocked]) {
-      tx = NODE[f.blocked].x;
-      ty = NODE[f.blocked].y;
-    }
+    if (f.blocked !== null && f.blocked !== undefined && NODE[f.blocked]) { tx = NODE[f.blocked].x; ty = NODE[f.blocked].y; }
     const k = 0.34 * Math.sin(Math.PI * clamp(u, 0, 1));
-    x = lerp(A.x, tx, k);
-    y = lerp(A.y, ty, k);
-    moving = u > 0.01 && u < 0.99;
+    x = lerp(A.x, tx, k); y = lerp(A.y, ty, k); moving = u > 0.01 && u < 0.99;
   } else if (f.outcome === "invalid" || f.outcome === "sidestep_failed") {
     wob = Math.sin(u * Math.PI * 6) * 3.0;
   }
@@ -562,30 +739,17 @@ function obstaclePositions(kind, i, u) {
   const out = [];
   if (i < 0 || !FR[i]) {
     const list = kind === "ped" ? INIT.ped : INIT.car;
-    list.forEach(function (nid, j) {
-      const A = NODE[nid];
-      if (A) out.push({ x: A.x, y: A.y, moving: false, flipX: false, j: j });
-    });
+    list.forEach(function (nid, j) { const A = NODE[nid]; if (A) out.push({ x: A.x, y: A.y, moving: false, flipX: false, j: j }); });
     return out;
   }
-  const f = FR[i];
-  const from = kind === "ped" ? f.pedFrom : f.carFrom;
-  const to = kind === "ped" ? f.pedTo : f.carTo;
+  const f = FR[i], from = kind === "ped" ? f.pedFrom : f.carFrom, to = kind === "ped" ? f.pedTo : f.carTo;
   const e = ease(clamp(u, 0, 1));
   for (let j = 0; j < Math.min(from.length, to.length); j++) {
     const A = NODE[from[j]], B = NODE[to[j]];
     if (!A || !B) continue;
     const moving = from[j] !== to[j] && u > 0.01 && u < 0.99;
-    if (kind === "car" && from[j] !== to[j] && Math.abs(B.x - A.x) > 0.5) {
-      carFacingLeft[j] = B.x < A.x;
-    }
-    out.push({
-      x: lerp(A.x, B.x, e),
-      y: lerp(A.y, B.y, e),
-      moving: moving,
-      flipX: kind === "car" ? !!carFacingLeft[j] : false,
-      j: j
-    });
+    if (kind === "car" && from[j] !== to[j] && Math.abs(B.x - A.x) > 0.5) carFacingLeft[j] = B.x < A.x;
+    out.push({ x: lerp(A.x, B.x, e), y: lerp(A.y, B.y, e), moving: moving, flipX: kind === "car" ? !!carFacingLeft[j] : false, j: j });
   }
   return out;
 }
@@ -621,7 +785,7 @@ function resetLog() {
   pushLog("sys", "[ORDER] " + META.food + " (" + NODE[META.startId].name + " → " + NODE[META.targetId].name + ")");
 }
 
-$("rwList").innerHTML = META.rewards.map(r =>
+$("rwList").innerHTML = (META.rewards || []).map(r =>
   '<div class="rw' + (r[0] === "Goal" ? " goal" : "") + '"><span>' + escHtml(r[0]) + "</span><span>" + escHtml(r[1]) + "</span></div>"
 ).join("");
 $("orderTag").innerHTML = "<b>" + escHtml(META.orderId) + "</b> &middot; " + escHtml(META.food) + " &middot; " + escHtml(META.model);
@@ -632,26 +796,21 @@ function drawSpark(idx, partial) {
   const vals = [0];
   for (let k = 0; k <= idx && k < FR.length; k++) vals.push(FR[k].score);
   if (!partial && vals.length > 1) vals.pop();
-  const lo = Math.min(0, Math.min.apply(null, vals));
-  const hi = Math.max(1, Math.max.apply(null, vals));
+  const lo = Math.min(0, Math.min.apply(null, vals)), hi = Math.max(1, Math.max.apply(null, vals));
   const X = k => 6 + (k / Math.max(1, FR.length)) * (spark.width - 12);
   const Y = v => spark.height - 8 - ((v - lo) / (hi - lo)) * (spark.height - 16);
-  sctx.strokeStyle = "rgba(255,255,255,0.22)";
-  sctx.lineWidth = 1;
+  sctx.strokeStyle = "rgba(255,255,255,0.22)"; sctx.lineWidth = 1;
   sctx.beginPath(); sctx.moveTo(0, Y(0)); sctx.lineTo(spark.width, Y(0)); sctx.stroke();
   sctx.strokeStyle = "#5eead4"; sctx.lineWidth = 3; sctx.beginPath();
   vals.forEach((v, k) => { if (k === 0) sctx.moveTo(X(k), Y(v)); else sctx.lineTo(X(k), Y(v)); });
   sctx.stroke();
   const last = vals.length - 1;
-  sctx.fillStyle = "#f5c451";
-  sctx.beginPath(); sctx.arc(X(last), Y(vals[last]), 4.5, 0, Math.PI * 2); sctx.fill();
+  sctx.fillStyle = "#f5c451"; sctx.beginPath(); sctx.arc(X(last), Y(vals[last]), 4.5, 0, Math.PI * 2); sctx.fill();
 }
 
 let hudKey = "";
 function updateHud(i, u) {
-  const f = i >= 0 ? FR[i] : null;
-  const prev = i > 0 ? FR[i - 1] : null;
-  const arrived = u > 0.5;
+  const f = i >= 0 ? FR[i] : null, prev = i > 0 ? FR[i - 1] : null, arrived = u > 0.5;
   const key = i + ":" + arrived;
   if (key === hudKey) return;
   hudKey = key;
@@ -693,24 +852,29 @@ let finishSent = false;
 function notifyStreamlitFinished() {
   if (finishSent || META.finished) return;
   finishSent = true;
-  try {
-    const btn = window.parent.document.querySelector(".st-key-player_finished button");
-    if (btn) btn.click();
-  } catch (e) {}
+  try { const btn = window.parent.document.querySelector(".st-key-player_finished button"); if (btn) btn.click(); } catch (e) {}
 }
 
 const rain = [];
-for (let k = 0; k < 110; k++) rain.push({ x: Math.random(), y: Math.random(), v: 0.6 + Math.random() * 0.7 });
+for (let k = 0; k < 120; k++) rain.push({ x: Math.random(), y: Math.random(), v: 0.6 + Math.random() * 0.7 });
 
 function drawScene(i, u, pose, dt, simTime) {
-  ctx.fillStyle = "#f0f7f6";
+  ctx.fillStyle = THEME.stageBg;
   ctx.fillRect(0, 0, W, H);
 
+  // Subtle 3D elevation shadow behind map box
+  ctx.save();
+  ctx.shadowColor = THEME.isNight ? "rgba(0,0,0,0.55)" : "rgba(16, 44, 60, 0.14)";
+  ctx.shadowBlur = 14;
+  ctx.shadowOffsetY = 5;
   roundRectPath(mapBox.bgX, mapBox.bgY, mapBox.bgW, mapBox.bgH, 14);
-  ctx.fillStyle = GROUND;
+  ctx.fillStyle = THEME.ground;
   ctx.fill();
-  ctx.strokeStyle = "#cfe0dc";
-  ctx.lineWidth = 1;
+  ctx.restore();
+
+  roundRectPath(mapBox.bgX, mapBox.bgY, mapBox.bgW, mapBox.bgH, 14);
+  ctx.strokeStyle = THEME.border;
+  ctx.lineWidth = 1.5;
   ctx.stroke();
 
   ctx.save();
@@ -719,64 +883,48 @@ function drawScene(i, u, pose, dt, simTime) {
 
   MEADOWS.forEach(function (m) {
     const p1 = toPx(m[0], m[1] + m[3]);
-    const rw = m[2] * mapBox.scaleX;
-    const rh = m[3] * mapBox.scaleY;
-    roundRectPath(p1[0], p1[1], rw, rh, 1.5 * mapBox.scale);
-    ctx.fillStyle = PATCH_COL;
-    ctx.fill();
+    roundRectPath(p1[0], p1[1], m[2] * mapBox.scaleX, m[3] * mapBox.scaleY, 1.5 * mapBox.scale);
+    ctx.fillStyle = THEME.patch; ctx.fill();
   });
+
+  drawAtmosphereLayer(ctx, mapBox, TOD, RAINY, THEME, simTime);
 
   const treeRx = Math.max(4.0, 1.15 * mapBox.scaleX);
   const treeRy = Math.max(3.2, 1.15 * mapBox.scaleY);
   TREES.forEach(function (tr) {
     const p = toPx(tr[0], tr[1]);
-    ctx.beginPath();
-    ctx.ellipse(p[0], p[1], treeRx, treeRy, 0, 0, Math.PI * 2);
-    ctx.fillStyle = "#5d9a54";
-    ctx.fill();
-    ctx.strokeStyle = "#3b7134";
-    ctx.lineWidth = 0.8;
-    ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(p[0], p[1], treeRx, treeRy, 0, 0, Math.PI * 2);
+    ctx.fillStyle = THEME.treeFill; ctx.fill();
+    ctx.strokeStyle = THEME.treeStroke; ctx.lineWidth = 0.8; ctx.stroke();
   });
 
   WORLD.edges.forEach(function (e) {
-    const A = toPx(NODE[e.a].x, NODE[e.a].y);
-    const B = toPx(NODE[e.b].x, NODE[e.b].y);
-    ctx.beginPath();
-    ctx.moveTo(A[0], A[1]);
-    ctx.lineTo(B[0], B[1]);
-    ctx.strokeStyle = e.covered ? "#64748b" : "#ad7411";
-    ctx.lineWidth = 2.1;
+    const A = toPx(NODE[e.a].x, NODE[e.a].y), B = toPx(NODE[e.b].x, NODE[e.b].y);
+    ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]);
+    ctx.strokeStyle = e.covered ? THEME.roadCovered : THEME.roadUncovered;
+    ctx.lineWidth = THEME.isNight ? 2.4 : 2.1;
     ctx.setLineDash(e.covered ? [] : [7, 5]);
     ctx.stroke();
   });
   ctx.setLineDash([]);
 
   const trail = [NODE[META.startId]];
-  for (let k = 0; k < i && k < FR.length; k++) {
-    if (FR[k].from !== FR[k].to) trail.push(NODE[FR[k].to]);
-  }
+  for (let k = 0; k < i && k < FR.length; k++) { if (FR[k].from !== FR[k].to) trail.push(NODE[FR[k].to]); }
   trail.push({ x: pose.x, y: pose.y });
   if (trail.length > 1) {
     ctx.beginPath();
     trail.forEach(function (pt, idx) {
       const p = toPx(pt.x, pt.y);
-      if (idx === 0) ctx.moveTo(p[0], p[1]);
-      else ctx.lineTo(p[0], p[1]);
+      if (idx === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
     });
-    ctx.strokeStyle = "#0891b2";
-    ctx.lineWidth = 4.6;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.stroke();
+    ctx.strokeStyle = THEME.isNight ? "#22d3ee" : "#0891b2";
+    ctx.lineWidth = 4.6; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke();
   }
 
   WORLD.nodes.forEach(function (n) {
     const p = toPx(n.x, n.y);
-    ctx.beginPath();
-    ctx.arc(p[0], p[1], 2.8, 0, Math.PI * 2);
-    ctx.fillStyle = "#50666e";
-    ctx.fill();
+    ctx.beginPath(); ctx.arc(p[0], p[1], 2.8, 0, Math.PI * 2);
+    ctx.fillStyle = THEME.nodeDot; ctx.fill();
   });
 
   const pulse = 0.5 + 0.5 * Math.sin(simTime * 3.5);
@@ -785,28 +933,20 @@ function drawScene(i, u, pose, dt, simTime) {
 
   ctx.beginPath();
   ctx.arc(targetP[0], targetP[1], 8.5 + pulse * 4, 0, Math.PI * 2);
-  ctx.strokeStyle = "rgba(8, 126, 115, " + (0.55 - pulse * 0.35).toFixed(2) + ")";
-  ctx.lineWidth = 2;
-  ctx.stroke();
+  ctx.strokeStyle = "rgba(45, 212, 191, " + (0.65 - pulse * 0.35).toFixed(2) + ")";
+  ctx.lineWidth = 2; ctx.stroke();
 
-  [[startP, "#c35b17"], [targetP, "#087e73"]].forEach(function (m) {
-    ctx.beginPath();
-    ctx.arc(m[0][0], m[0][1], 6.4, 0, Math.PI * 2);
-    ctx.fillStyle = m[1];
-    ctx.fill();
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
+  [[startP, "#ea580c"], [targetP, "#10b981"]].forEach(function (m) {
+    ctx.beginPath(); ctx.arc(m[0][0], m[0][1], 6.4, 0, Math.PI * 2);
+    ctx.fillStyle = m[1]; ctx.fill();
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.6; ctx.stroke();
   });
 
   const iconScale = clamp(mapBox.scale / 5.5, 0.78, 1.05);
   WORLD.nodes.forEach(function (n) {
     const p = toPx(n.x, n.y);
     const off = ICON_OFFSETS[n.id] || [4, 15];
-    const dx = off[0] * iconScale;
-    const dy = off[1] * iconScale;
-    const ix = p[0] + dx;
-    const iy = p[1] - dy;
+    const ix = p[0] + off[0] * iconScale, iy = p[1] - off[1] * iconScale;
 
     const drawn = drawWaypointIcon(ix, iy, n.name, n.isStart, iconScale);
     if (!drawn || n.name.toLowerCase().includes("bus stop")) return;
@@ -815,12 +955,10 @@ function drawScene(i, u, pose, dt, simTime) {
     const tx = align === "right" ? (ix - 15 * iconScale) : (ix + 15 * iconScale);
     const isSpecial = n.id === META.startId || n.id === META.targetId;
     ctx.font = (isSpecial ? "700 " : "500 ") + Math.round(10.5 * clamp(iconScale, 0.85, 1.08)) + "px Inter, sans-serif";
-    ctx.textAlign = align;
-    ctx.textBaseline = "middle";
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = GROUND;
+    ctx.textAlign = align; ctx.textBaseline = "middle";
+    ctx.lineWidth = 3.2; ctx.strokeStyle = THEME.labelStroke;
     ctx.strokeText(n.name, tx, iy);
-    ctx.fillStyle = "#143c42";
+    ctx.fillStyle = THEME.labelText;
     ctx.fillText(n.name, tx, iy);
   });
 
@@ -841,87 +979,45 @@ function drawScene(i, u, pose, dt, simTime) {
   const robotBob = pose.moving ? Math.abs(Math.sin(simTime * 12)) * 2.2 : 0;
   drawRobotIcon(rp[0] + pose.wob, rp[1] - 10 * iconScale, iconScale, robotBob, pulse);
 
-  if (TOD === "Evening") {
-    ctx.fillStyle = "rgba(255, 130, 45, 0.07)";
-    ctx.fillRect(mapBox.bgX, mapBox.bgY, mapBox.bgW, mapBox.bgH);
-  } else if (TOD === "Night") {
-    ctx.fillStyle = "rgba(15, 32, 72, 0.14)";
-    ctx.fillRect(mapBox.bgX, mapBox.bgY, mapBox.bgW, mapBox.bgH);
-  }
   if (RAINY) {
-    ctx.strokeStyle = "rgba(70, 125, 175, 0.38)";
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
+    ctx.strokeStyle = THEME.rainColor; ctx.lineWidth = 1.15; ctx.beginPath();
     rain.forEach(function (r) {
-      r.y += dt * r.v * 1.25;
-      r.x -= dt * r.v * 0.22;
+      r.y += dt * r.v * 1.25; r.x -= dt * r.v * 0.22;
       if (r.y > 1) { r.y = 0; r.x = Math.random() * 1.2; }
-      const rx = mapBox.bgX + r.x * mapBox.bgW;
-      const ry = mapBox.bgY + r.y * mapBox.bgH;
-      ctx.moveTo(rx, ry);
-      ctx.lineTo(rx - 3.5, ry + 12);
+      const rx = mapBox.bgX + r.x * mapBox.bgW, ry = mapBox.bgY + r.y * mapBox.bgH;
+      ctx.moveTo(rx, ry); ctx.lineTo(rx - 3.5, ry + 13);
     });
     ctx.stroke();
   }
-
   ctx.restore();
 }
 
 const START_AT_END = META.finished || META.animate === false || FR.length === 0;
-let T = START_AT_END ? (TOTAL + HOLD) : -0.45;
-let playing = !START_AT_END;
-let speed = 1;
-let ended = START_AT_END;
-let lastTs = null;
-let simTime = 0;
-
+let T = START_AT_END ? (TOTAL + HOLD) : -0.45, playing = !START_AT_END, speed = 1, ended = START_AT_END, lastTs = null, simTime = 0;
 if (!playing) $("bPlay").innerHTML = "&#9654;";
 
 function restart() {
-  T = -0.45;
-  ended = false;
-  hudKey = "";
-  lastLogged = -1;
-  playing = true;
-  $("bPlay").innerHTML = "&#9208;";
-  resetLog();
+  T = -0.45; ended = false; hudKey = ""; lastLogged = -1; playing = true;
+  $("bPlay").innerHTML = "&#9208;"; resetLog();
 }
-
 function resize() {
   const st = $("stage");
-  W = Math.max(320, st.clientWidth || 900);
-  H = Math.max(300, st.clientHeight || 760);
+  W = Math.max(320, st.clientWidth || 900); H = Math.max(300, st.clientHeight || 780);
   DPR = window.devicePixelRatio || 1;
-  canvas.width = Math.round(W * DPR);
-  canvas.height = Math.round(H * DPR);
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  computeViewport();
+  canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); computeViewport();
 }
-
 function frame(ts) {
   const dt = lastTs === null ? 0 : Math.min(0.05, (ts - lastTs) / 1000);
-  lastTs = ts;
-  simTime += dt;
-
+  lastTs = ts; simTime += dt;
   if (playing && !ended) {
     T += dt * speed;
-    if (T >= TOTAL + HOLD) {
-      T = TOTAL + HOLD;
-      ended = true;
-      playing = false;
-      $("bPlay").innerHTML = "&#9654;";
-    }
+    if (T >= TOTAL + HOLD) { T = TOTAL + HOLD; ended = true; playing = false; $("bPlay").innerHTML = "&#9654;"; }
   }
-
-  const loc = locate(T);
-  const i = loc.i;
-  const u = T >= TOTAL ? 1 : loc.u;
-  const pose = poseAt(i, u);
-
+  const loc = locate(T), i = loc.i, u = T >= TOTAL ? 1 : loc.u, pose = poseAt(i, u);
   if (T >= 0 && i >= 0) logUpTo(i);
   updateHud(i, u);
   drawScene(i, u, pose, dt, simTime);
-
   if (ended) notifyStreamlitFinished();
   requestAnimationFrame(frame);
 }
@@ -929,50 +1025,38 @@ function frame(ts) {
 $("bRestart").addEventListener("click", restart);
 $("bPlay").addEventListener("click", function () {
   if (ended) { restart(); return; }
-  playing = !playing;
-  $("bPlay").innerHTML = playing ? "&#9208;" : "&#9654;";
+  playing = !playing; $("bPlay").innerHTML = playing ? "&#9208;" : "&#9654;";
 });
 $("bSkip").addEventListener("click", function () {
-  T = TOTAL + HOLD;
-  ended = true;
-  playing = false;
-  $("bPlay").innerHTML = "&#9654;";
+  T = TOTAL + HOLD; ended = true; playing = false; $("bPlay").innerHTML = "&#9654;";
   if (FR.length > 0) logUpTo(FR.length - 1);
   notifyStreamlitFinished();
 });
-$("speed").addEventListener("change", function () {
-  speed = parseFloat($("speed").value) || 1;
-});
+$("speed").addEventListener("change", function () { speed = parseFloat($("speed").value) || 1; });
 window.addEventListener("resize", resize);
-window.addEventListener("keydown", function (e) {
-  if (e.key === " ") {
-    e.preventDefault && e.preventDefault();
-    $("bPlay").click();
-  }
-});
+window.addEventListener("keydown", function (e) { if (e.key === " ") { e.preventDefault && e.preventDefault(); $("bPlay").click(); } });
 
-resize();
-resetLog();
-if (START_AT_END && FR.length > 0) {
-  logUpTo(FR.length - 1);
-  if (!META.finished) notifyStreamlitFinished();
-}
+resize(); resetLog();
+if (START_AT_END && FR.length > 0) { logUpTo(FR.length - 1); if (!META.finished) notifyStreamlitFinished(); }
 requestAnimationFrame(frame);
 })();
 </script>
 </body></html>
-"""
+""".replace("__THEME_RENDER_JS__", THEME_RENDER_JS)
 
 
 # ==============================================================================================
-# 2. SINGLE-MAP MULTI-MODEL COMPARISON PLAYER TEMPLATE (COLOR-CODED ROUTES + LIVE RANKING)
+# 2. SINGLE-MAP MULTI-MODEL COMPARISON PLAYER TEMPLATE
+#    - Consistent Right HUD (Live Ranking + Focused Model Status / Action / Rewards)
+#    - Separated Per-Model Step Log Tabs
+#    - Day / Evening / Night (Dark Mode + Moon) + 3D Card Styling
 # ==============================================================================================
 COMPARE_TEMPLATE = r"""<!DOCTYPE html>
 <html><head><meta charset="utf-8">
 <style>
   :root {
     --ink:#e8f3f1; --muted:#9db8b4; --teal:#2dd4bf;
-    --panel:rgba(13,34,43,.93); --line:rgba(120,200,190,.24);
+    --line:rgba(130,210,200,.26);
   }
   * { box-sizing:border-box; }
   html, body {
@@ -981,20 +1065,39 @@ COMPARE_TEMPLATE = r"""<!DOCTYPE html>
   }
   #stage {
     position:relative; width:100%; height:__HEIGHT__px; overflow:hidden;
-    border-radius:16px; background:#f0f7f6; border:1px solid #dce8e8;
+    border-radius:18px; background:#eef5f4;
+    border:1px solid #cfe0de; border-bottom:4px solid #b5cecb;
+    box-shadow:0 12px 28px rgba(14, 38, 48, 0.14);
     color:var(--ink); user-select:none;
+  }
+  #stage.theme-evening {
+    background:#f6eee5; border-color:#e2c4a0; border-bottom-color:#c99f72;
+  }
+  #stage.theme-night {
+    background:#0a1520; border-color:#20384e; border-bottom-color:#050c14;
+    box-shadow:0 14px 32px rgba(2, 8, 16, 0.55);
   }
   #cv { position:absolute; inset:0; width:100%; height:100%; display:block; }
 
+  /* Tactile 3D dark HUD blocks */
   .panel {
-    position:absolute; background:var(--panel); border:1px solid var(--line);
-    border-radius:12px; padding:10px 12px; backdrop-filter:blur(4px);
-    box-shadow:0 6px 20px rgba(10, 26, 34, 0.16);
+    position:absolute;
+    background:linear-gradient(180deg, #173a48 0%, #0d232d 100%);
+    border:1px solid var(--line);
+    border-bottom:3px solid #051117;
+    border-radius:13px; padding:9px 11px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.14), 0 8px 18px rgba(6, 18, 25, 0.28);
+  }
+  #stage.theme-night .panel {
+    background:linear-gradient(180deg, #162a3d 0%, #0d1b29 100%);
+    border-color:rgba(125, 190, 235, 0.26);
+    border-bottom-color:#040a11;
+    box-shadow:inset 0 1px 0 rgba(200,230,255,0.14), 0 9px 22px rgba(0, 0, 0, 0.5);
   }
   .hdr {
-    display:flex; align-items:center; justify-content:space-between;
-    font-size:11px; font-weight:800; letter-spacing:.9px;
-    color:#f5c451; margin-bottom:7px; text-transform:uppercase;
+    display:flex; align-items:center; justify-content:space-between; gap:6px;
+    font-size:10.5px; font-weight:800; letter-spacing:.85px;
+    color:#f5c451; margin-bottom:6px; text-transform:uppercase;
   }
   .hdr span.sub { font-size:10.5px; font-weight:650; color:#5eead4; letter-spacing:0; text-transform:none; }
 
@@ -1004,87 +1107,173 @@ COMPARE_TEMPLATE = r"""<!DOCTYPE html>
     gap:8px; padding:6px 10px;
   }
   .seg {
-    display:flex; gap:3px; background:rgba(255,255,255,.07);
-    border-radius:9px; padding:3px; align-items:center;
+    display:flex; gap:4px; background:rgba(0,0,0,.22);
+    border-radius:10px; padding:3px; align-items:center;
+    box-shadow:inset 0 2px 4px rgba(0,0,0,.35);
   }
   .seg button, .seg select {
     font:inherit; font-size:12px; font-weight:650; color:var(--ink);
-    background:transparent; border:0; border-radius:7px; padding:5px 9px; cursor:pointer;
+    background:linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.05));
+    border:1px solid rgba(255,255,255,.12);
+    border-bottom:2px solid rgba(0,0,0,.45);
+    border-radius:7px; padding:5px 10px; cursor:pointer;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16);
+    transition:transform .08s ease, background .15s ease;
   }
-  .seg select { background:rgba(255,255,255,.10); padding:5px 7px; }
   .seg select option { color:#10222e; }
-  .seg button:hover { background:rgba(255,255,255,.14); }
+  .seg button:hover { background:linear-gradient(180deg, rgba(45,212,191,.30), rgba(45,212,191,.14)); transform:translateY(-1px); }
+  .seg button:active { transform:translateY(1.5px); border-bottom-width:1px; }
   #orderTag { font-size:12px; color:var(--muted); padding:0 4px; }
   #orderTag b { color:var(--ink); }
 
-  /* Right HUD column: Live Ranking + Live Step Events */
+  /* Right HUD column: consistent with Single Model + Live Ranking */
   #right {
-    position:absolute; top:12px; right:12px; width:278px;
-    display:flex; flex-direction:column; gap:8px;
+    position:absolute; top:12px; right:12px; bottom:10px; width:282px;
+    display:flex; flex-direction:column; gap:8px; overflow-y:auto;
+    padding-right:2px;
   }
-  #right .panel { position:static; }
+  #right::-webkit-scrollbar { width:4px; }
+  #right::-webkit-scrollbar-thumb { background:rgba(148,163,184,.35); border-radius:99px; }
+  #right .panel { position:static; flex:none; }
 
-  .rk-list { display:flex; flex-direction:column; gap:6px; }
+  .rk-list { display:flex; flex-direction:column; gap:5px; }
   .rk-card {
-    background:rgba(255,255,255,.055); border:1px solid rgba(255,255,255,.10);
-    border-left:4px solid #2dd4bf; border-radius:9px; padding:7px 9px;
+    background:linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.03));
+    border:1px solid rgba(255,255,255,.11);
+    border-bottom:2px solid rgba(0,0,0,.42);
+    border-left:4px solid #2dd4bf;
+    border-radius:9px; padding:6px 8px; cursor:pointer;
+    transition:transform .1s ease, border-color .15s ease, background .15s ease;
   }
-  .rk-card.top1 { background:rgba(245, 196, 81, 0.11); border-color:rgba(245, 196, 81, 0.34); }
-  .rk-top { display:flex; align-items:center; justify-content:space-between; gap:6px; }
-  .rk-left { display:flex; align-items:center; gap:6px; min-width:0; }
+  .rk-card:hover { transform:translateY(-1px); background:rgba(255,255,255,.11); }
+  .rk-card.selected {
+    background:linear-gradient(180deg, rgba(45, 212, 191, 0.20), rgba(45, 212, 191, 0.08));
+    border-color:rgba(94, 234, 212, 0.65);
+    box-shadow:0 0 0 1px rgba(94, 234, 212, 0.35), 0 4px 10px rgba(0,0,0,.28);
+  }
+  .rk-top { display:flex; align-items:center; justify-content:space-between; gap:5px; }
+  .rk-left { display:flex; align-items:center; gap:5px; min-width:0; }
   .rk-pos {
     display:inline-flex; align-items:center; justify-content:center;
-    min-width:24px; height:20px; padding:0 5px; border-radius:6px;
-    font-size:11px; font-weight:800; background:rgba(255,255,255,.12); color:#e2e8f0;
+    min-width:22px; height:18px; padding:0 4px; border-radius:5px;
+    font-size:10.5px; font-weight:800; background:rgba(255,255,255,.12); color:#e2e8f0;
   }
   .rk-pos.p1 { background:#f5c451; color:#1c1917; }
   .rk-pos.p2 { background:#cbd5e1; color:#0f172a; }
   .rk-pos.p3 { background:#d97706; color:#ffffff; }
-  .rk-dot { width:9px; height:9px; border-radius:50%; flex:none; }
-  .rk-name { font-size:12.5px; font-weight:750; color:#f8fafc; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .rk-score { font-size:13px; font-weight:800; color:#86efac; white-space:nowrap; }
+  .rk-name { font-size:12px; font-weight:750; color:#f8fafc; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .rk-score { font-size:12px; font-weight:800; color:#86efac; white-space:nowrap; }
   .rk-score.neg { color:#fca5a5; }
   .rk-mid {
-    display:flex; align-items:center; justify-content:space-between; gap:6px;
-    margin-top:4px; font-size:11px; color:var(--muted);
+    display:flex; align-items:center; justify-content:space-between; gap:5px;
+    margin-top:3px; font-size:10.5px; color:var(--muted);
   }
   .rk-badge {
-    font-size:10.5px; font-weight:700; padding:1.5px 6px; border-radius:999px;
+    font-size:10px; font-weight:700; padding:1px 6px; border-radius:999px;
     background:rgba(56,189,248,.16); color:#7dd3fc;
   }
   .rk-badge.ok  { background:rgba(34,197,94,.20); color:#86efac; }
   .rk-badge.bad { background:rgba(248,113,113,.22); color:#fca5a5; }
-  .rk-act {
-    margin-top:3px; font-size:11px; color:#cbd5e1;
-    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-  }
+  .rk-hint { font-size:10px; color:var(--muted); margin-top:4px; text-align:right; }
 
-  /* Bottom-left live multi-model log */
-  #logBox {
-    left:12px; right:302px; bottom:48px; height:78px;
-    font-size:11.5px; line-height:1.45; padding:7px 12px;
+  /* Consistent Status HUD rows (matches Single Model) */
+  .row {
+    display:flex; justify-content:space-between; gap:8px;
+    font-size:12px; padding:2px 0;
+  }
+  .row span:first-child { color:var(--muted); }
+  .row span:last-child { font-weight:700; text-align:right; color:var(--ink); }
+  .bad { color:#ff8a7a !important; }
+  .ok { color:#5eead4 !important; }
+  #batTrack {
+    height:7px; background:rgba(0,0,0,.32); border-radius:99px;
+    margin-top:5px; overflow:hidden; box-shadow:inset 0 2px 4px rgba(0,0,0,.4);
+  }
+  #batFill {
+    height:100%; width:100%; background:#2dd4bf; border-radius:99px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.45);
+    transition:width .25s ease;
+  }
+  #hudAction { font-size:12.5px; font-weight:700; color:#9be7ff; line-height:1.35; }
+  .focus-chip {
+    display:inline-flex; align-items:center; gap:5px;
+    padding:2px 7px; border-radius:999px; font-size:10.5px; font-weight:750;
+    color:#ffffff; letter-spacing:0; text-transform:none;
+  }
+  .rw { display:flex; justify-content:space-between; font-size:11px; padding:1.5px 0; color:#dbece9; }
+  .rw span:last-child { font-weight:700; color:#fca5a5; }
+  .rw.goal span:last-child { color:#86efac; }
+  details.rw-details summary {
+    list-style:none; cursor:pointer; display:flex; align-items:center; justify-content:space-between;
+    font-size:10.5px; font-weight:800; letter-spacing:.85px; color:#f5c451; text-transform:uppercase;
+  }
+  details.rw-details summary::-webkit-details-marker { display:none; }
+  details.rw-details[open] summary { margin-bottom:5px; }
+
+  /* Separated per-model step log box with clickable model tabs */
+  #logPanel {
+    left:12px; right:306px; bottom:50px; height:112px;
+    padding:7px 10px 8px; display:flex; flex-direction:column; gap:5px;
+  }
+  #logTabs {
+    display:flex; flex-wrap:wrap; align-items:center; gap:5px; flex:none;
+  }
+  .log-tab {
+    display:inline-flex; align-items:center; gap:5px;
+    font:inherit; font-size:11px; font-weight:700; color:#cbd5e1;
+    background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12);
+    border-bottom:2px solid rgba(0,0,0,.4);
+    border-radius:7px; padding:3px 8px; cursor:pointer;
+    transition:all .12s ease;
+  }
+  .log-tab:hover { background:rgba(255,255,255,.15); color:#ffffff; }
+  .log-tab.active {
+    background:#ffffff; color:#0f2936; border-color:#ffffff;
+    box-shadow:0 2px 6px rgba(0,0,0,.25);
+  }
+  .log-tab i { display:inline-block; width:8px; height:8px; border-radius:50%; }
+  #logBody {
+    flex:1; min-height:0; overflow-y:auto;
+    font-size:11.5px; line-height:1.48;
     font-family:ui-monospace, Menlo, Consolas, monospace;
-    display:flex; flex-direction:column; justify-content:center;
+    padding-right:4px;
   }
-  #logBox div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #logBody::-webkit-scrollbar { width:4px; }
+  #logBody::-webkit-scrollbar-thumb { background:rgba(148,163,184,.35); border-radius:99px; }
+  #logBody div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #logBody .sys { color:#7dd3fc; }
+  #logBody .warn { color:#fcd34d; }
+  #logBody .err { color:#fca5a5; }
+  #logBody .good { color:#86efac; }
 
-  /* Bottom legend with per-model route color swatches */
+  /* Tactile 3D Legend bar */
   #legendBar {
-    position:absolute; left:12px; bottom:10px; right:302px;
+    position:absolute; left:12px; bottom:10px; right:306px;
     display:flex; flex-wrap:wrap; align-items:center; justify-content:center;
     gap:12px; font-size:11.5px; color:#142c3c; font-weight:600;
-    background:rgba(240,247,246,.95); border:1px solid #d5e4e2;
-    border-radius:10px; padding:5px 12px;
+    background:linear-gradient(180deg, #ffffff 0%, #eaf3f2 100%);
+    border:1px solid #cce0dd; border-bottom:3px solid #b1ccc8;
+    border-radius:11px; padding:6px 12px;
+    box-shadow:inset 0 1px 0 #ffffff, 0 4px 10px rgba(16, 44, 60, 0.10);
+  }
+  #stage.theme-evening #legendBar {
+    background:linear-gradient(180deg, #fffaf2 0%, #f5e2c9 100%);
+    border-color:#e2c097; border-bottom-color:#c69a68; color:#3a1d0b;
+  }
+  #stage.theme-night #legendBar {
+    background:linear-gradient(180deg, #172b3e 0%, #0e1c2b 100%);
+    border-color:rgba(125, 190, 235, 0.25); border-bottom-color:#050b12;
+    color:#e2f1ff;
+    box-shadow:inset 0 1px 0 rgba(200,230,255,0.12), 0 6px 14px rgba(0, 0, 0, 0.45);
   }
   .leg-item { display:inline-flex; align-items:center; gap:5px; white-space:nowrap; }
   .leg-line { display:inline-block; width:18px; height:0; border-top:3.5px solid; border-radius:2px; }
   .leg-dot { display:inline-block; width:8px; height:8px; border-radius:50%; }
-  .leg-sep { color:#cbd5e1; }
+  .leg-sep { color:#94a3b8; opacity:.5; }
 
   @media (max-width: 900px) {
     #right { width:235px; }
-    #logBox, #legendBar { right:12px; }
-    #logBox { bottom:54px; }
+    #logPanel, #legendBar { right:12px; }
   }
 </style></head>
 <body>
@@ -1113,10 +1302,42 @@ COMPARE_TEMPLATE = r"""<!DOCTYPE html>
         <span class="sub" id="syncPill">Step 0</span>
       </div>
       <div class="rk-list" id="rkList"></div>
+      <div class="rk-hint">Click any model to inspect details &amp; steps</div>
+    </div>
+
+    <div class="panel" id="hudStatus">
+      <div class="hdr">
+        <span>Model Status</span>
+        <span class="focus-chip" id="focusChip">-</span>
+      </div>
+      <div class="row"><span>Current location</span><span id="hLoc">-</span></div>
+      <div class="row"><span>Target</span><span id="hTarget">-</span></div>
+      <div class="row"><span>Condition</span><span id="hCond">-</span></div>
+      <div class="row"><span>Traffic sensor</span><span id="hTraffic">-</span></div>
+      <div class="row"><span>Battery</span><span id="hBat">-</span></div>
+      <div id="batTrack"><div id="batFill"></div></div>
+    </div>
+
+    <div class="panel">
+      <div class="hdr">
+        <span>Current Action</span>
+        <span class="sub" id="hCum">0 pts</span>
+      </div>
+      <div id="hudAction">-</div>
+    </div>
+
+    <div class="panel" id="hudRewards">
+      <details class="rw-details">
+        <summary><span>Rewards / Penalty</span><span style="color:#9db8b4;font-size:10px;">▾</span></summary>
+        <div id="rwList"></div>
+      </details>
     </div>
   </div>
 
-  <div class="panel" id="logBox"></div>
+  <div class="panel" id="logPanel">
+    <div id="logTabs"></div>
+    <div id="logBody"></div>
+  </div>
   <div id="legendBar"></div>
 </div>
 
@@ -1130,7 +1351,7 @@ WORLD.nodes.forEach(function (n) { NODE[n.id] = n; });
 
 const $ = function (id) { return document.getElementById(id); };
 const canvas = $("cv"), ctx = canvas.getContext("2d");
-let W = 900, H = 760, DPR = 1;
+let W = 900, H = 820, DPR = 1;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -1139,7 +1360,12 @@ function escHtml(s) {
   return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-// Distinct, high-contrast color + short badge per model
+const TOD = META.tod;
+const RAINY = META.weather === "Rainy";
+__THEME_RENDER_JS__
+const THEME = getTheme(TOD, RAINY);
+applyStageThemeClass(TOD);
+
 const MODEL_STYLE = {
   "Q-Learning":      { color: "#0891b2", dark: "#164e63", light: "#a5f3fc", short: "QL" },
   "SARSA":           { color: "#7c3aed", dark: "#3b0764", light: "#ddd6fe", short: "SARSA" },
@@ -1154,14 +1380,7 @@ const FALLBACK_STYLES = [
   { color: "#059669", dark: "#064e3b", light: "#a7f3d0", short: "M4" },
   { color: "#e11d48", dark: "#881337", light: "#fecdd3", short: "M5" }
 ];
-function styleFor(name, idx) {
-  return MODEL_STYLE[name] || FALLBACK_STYLES[idx % FALLBACK_STYLES.length];
-}
-
-const TOD = META.tod;
-const RAINY = META.weather === "Rainy";
-const GROUND = RAINY ? "#dcebf0" : "#dcead1";
-const PATCH_COL = RAINY ? "#c6dce4" : "#c6dcb5";
+function styleFor(name, idx) { return MODEL_STYLE[name] || FALLBACK_STYLES[idx % FALLBACK_STYLES.length]; }
 
 const MEADOWS = [
   [5, 88, 13, 7], [39, 82, 10, 5], [47, 49, 8, 6],
@@ -1178,12 +1397,12 @@ const ICON_OFFSETS = {
 };
 
 const X_MIN = -1, X_MAX = 101, Y_MIN = 1, Y_MAX = 100;
-let mapBox = { x: 12, y: 58, w: 600, h: 520, scaleX: 6, scaleY: 5, scale: 5 };
+let mapBox = { x: 12, y: 60, w: 600, h: 520, scaleX: 6, scaleY: 5, scale: 5 };
 
 function computeViewport() {
-  const rightReserved = W > 900 ? 302 : 12;
-  const topReserved = 58;
-  const bottomReserved = 136;
+  const rightReserved = W > 900 ? 306 : 12;
+  const topReserved = 62;
+  const bottomReserved = 172; // room for tabbed per-model step log + legend bar
   const bgX = 12;
   const bgY = topReserved;
   const bgW = Math.max(260, W - bgX - rightReserved);
@@ -1197,25 +1416,16 @@ function computeViewport() {
   const scaleY = drawH / (Y_MAX - Y_MIN);
 
   mapBox = {
-    x: bgX + padX,
-    y: bgY + padY,
-    w: drawW,
-    h: drawH,
-    scaleX: scaleX,
-    scaleY: scaleY,
-    scale: Math.min(scaleX, scaleY),
+    x: bgX + padX, y: bgY + padY, w: drawW, h: drawH,
+    scaleX: scaleX, scaleY: scaleY, scale: Math.min(scaleX, scaleY),
     bgX: bgX, bgY: bgY, bgW: bgW, bgH: bgH
   };
 }
 
 function toPx(wx, wy) {
-  return [
-    mapBox.x + (wx - X_MIN) * mapBox.scaleX,
-    mapBox.y + (Y_MAX - wy) * mapBox.scaleY
-  ];
+  return [mapBox.x + (wx - X_MIN) * mapBox.scaleX, mapBox.y + (Y_MAX - wy) * mapBox.scaleY];
 }
 
-// ============================== 2D Vector Helpers ==============================
 function roundRectPath(x, y, w, h, r) {
   r = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
@@ -1239,8 +1449,7 @@ function fillStroke(fill, stroke, lw) {
 function drawIconSprite(cx, cy, w, h, scale, flipX, fn) {
   ctx.save();
   ctx.translate(cx, cy);
-  if (flipX) ctx.scale(-scale, scale);
-  else ctx.scale(scale, scale);
+  if (flipX) ctx.scale(-scale, scale); else ctx.scale(scale, scale);
   ctx.translate(-w / 2, -h / 2);
   const api = {
     rect: function (x, y, rw, rh, fill, stroke, lw) {
@@ -1254,23 +1463,17 @@ function drawIconSprite(cx, cy, w, h, scale, flipX, fn) {
     },
     poly: function (pts, fill, stroke, lw) {
       ctx.beginPath();
-      pts.forEach(function (p, idx) {
-        if (idx === 0) ctx.moveTo(p[0], h - p[1]); else ctx.lineTo(p[0], h - p[1]);
-      });
+      pts.forEach(function (p, idx) { if (idx === 0) ctx.moveTo(p[0], h - p[1]); else ctx.lineTo(p[0], h - p[1]); });
       ctx.closePath(); fillStroke(fill, stroke, lw);
     },
     line: function (pts, stroke, lw) {
       ctx.beginPath();
-      pts.forEach(function (p, idx) {
-        if (idx === 0) ctx.moveTo(p[0], h - p[1]); else ctx.lineTo(p[0], h - p[1]);
-      });
+      pts.forEach(function (p, idx) { if (idx === 0) ctx.moveTo(p[0], h - p[1]); else ctx.lineTo(p[0], h - p[1]); });
       ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke();
     },
     text: function (x, y, str, size, color) {
-      ctx.fillStyle = color;
-      ctx.font = "bold " + size + "px Inter, sans-serif";
-      ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(str, x, h - y);
+      ctx.fillStyle = color; ctx.font = "bold " + size + "px Inter, sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(str, x, h - y);
     }
   };
   fn(api);
@@ -1280,6 +1483,11 @@ function drawIconSprite(cx, cy, w, h, scale, flipX, fn) {
 function drawWaypointIcon(cx, cy, name, isPickup, sc) {
   const n = name.toLowerCase();
   if (n.startsWith("roof top")) return false;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 9 * sc, 11 * sc, 4 * sc, 0, 0, Math.PI * 2);
+  ctx.fillStyle = THEME.isNight ? "rgba(0,0,0,0.45)" : "rgba(20,44,60,0.16)";
+  ctx.fill();
+
   drawIconSprite(cx, cy, 30, 26, sc, false, function (g) {
     if (isPickup) {
       g.rect(5, 5, 20, 10, "#d97706", "#92400e", 0.9);
@@ -1306,24 +1514,30 @@ function drawWaypointIcon(cx, cy, name, isPickup, sc) {
     } else {
       g.rect(5, 5, 20, 15, "#c4b49a", "#78664d", 0.95);
       g.poly([[3, 20], [15, 25], [27, 20]], "#8b7355", "#78664d", 0.95);
-      [9, 18].forEach(x => g.rect(x, 9, 5, 7, "#e0f2fe", "#64748b", 0.7));
+      [9, 18].forEach(x => g.rect(x, 9, 5, 7, THEME.isNight ? "#fde68a" : "#e0f2fe", "#64748b", 0.7));
     }
   });
   return true;
 }
 
-function drawColorRobot(cx, cy, sc, bobPx, pulse, st, rankNum) {
-  // Colored ground ring
+function drawColorRobot(cx, cy, sc, bobPx, pulse, st, rankNum, isFocused) {
+  if (THEME.isNight || isFocused) {
+    const glow = ctx.createRadialGradient(cx, cy + 4 * sc, 3, cx, cy + 4 * sc, (isFocused ? 28 : 22) * sc);
+    glow.addColorStop(0, isFocused ? "rgba(255, 255, 255, 0.42)" : "rgba(56, 189, 248, 0.30)");
+    glow.addColorStop(1, "rgba(255, 255, 255, 0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(cx, cy + 4 * sc, (isFocused ? 28 : 22) * sc, 0, Math.PI * 2); ctx.fill();
+  }
+
   ctx.beginPath();
   ctx.arc(cx, cy + 10 * sc, (13 + pulse * 2.0) * sc, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(255,255,255,0.45)";
+  ctx.fillStyle = isFocused ? "rgba(255,255,255,0.62)" : "rgba(255,255,255,0.38)";
   ctx.fill();
   ctx.strokeStyle = st.color;
-  ctx.lineWidth = 2.0;
+  ctx.lineWidth = isFocused ? 2.6 : 1.8;
   ctx.stroke();
 
-  // Robot tinted in the model's signature color
-  drawIconSprite(cx, cy - bobPx, 30, 38, sc * 0.96, false, function (g) {
+  drawIconSprite(cx, cy - bobPx, 30, 38, sc * (isFocused ? 1.03 : 0.94), false, function (g) {
     [9, 21].forEach(x => g.circle(x, 4, 3.6, "#334155", "#ffffff", 0.9));
     g.rbox(6, 6, 18, 11, 2.5, st.dark, "#ffffff", 0.9);
     g.rect(8, 9, 14, 3, st.light, null, 0);
@@ -1336,20 +1550,16 @@ function drawColorRobot(cx, cy, sc, bobPx, pulse, st, rankNum) {
     });
   });
 
-  // Crisp colored model badge above the robot (e.g. "#1 QL")
   const label = "#" + rankNum + " " + st.short;
   ctx.font = "800 9.5px Inter, sans-serif";
   const tw = ctx.measureText(label).width + 9;
   const by = cy - bobPx - 23 * sc;
   roundRectPath(cx - tw / 2, by - 7.5, tw, 15, 5);
-  ctx.fillStyle = st.color;
-  ctx.fill();
-  ctx.strokeStyle = "#ffffff";
-  ctx.lineWidth = 1.2;
-  ctx.stroke();
+  ctx.fillStyle = st.color; ctx.fill();
+  ctx.strokeStyle = isFocused ? "#fef08a" : "#ffffff";
+  ctx.lineWidth = isFocused ? 1.8 : 1.2; ctx.stroke();
   ctx.fillStyle = "#ffffff";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.fillText(label, cx, by + 0.5);
 }
 
@@ -1357,11 +1567,10 @@ function drawActorTag(cx, cy, tag) {
   ctx.font = "700 9.5px Inter, sans-serif";
   const w = ctx.measureText(tag).width + 8;
   roundRectPath(cx - w / 2, cy - 6.5, w, 13, 4);
-  ctx.fillStyle = "rgba(255,255,255,0.88)";
+  ctx.fillStyle = THEME.isNight ? "rgba(15, 23, 42, 0.92)" : "rgba(255,255,255,0.90)";
   ctx.fill();
-  ctx.fillStyle = "#334155";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
+  ctx.fillStyle = THEME.isNight ? "#f8fafc" : "#334155";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.fillText(tag, cx, cy + 0.5);
 }
 
@@ -1380,7 +1589,7 @@ function drawCarIcon(cx, cy, sc, flipX, tag) {
     g.poly([[13, 14], [15, 19.5], [26, 19.5], [28, 14]], "#bae6fd", null, 0);
     g.rect(20, 14, 1, 5.5, "#b91c1c", null, 0);
     g.rbox(2, 6, 34, 8, 3, "#ef4444", "#7f1d1d", 1.2);
-    g.circle(33.5, 10, 1.5, "#fef08a", null, 0);
+    g.circle(33.5, 10, 1.8, "#fef08a", null, 0);
     [11, 27].forEach(function (x) {
       g.circle(x, 6, 4.2, "#1f2937", "#ffffff", 0.85);
       g.circle(x, 6, 1.6, "#9ca3af", null, 0);
@@ -1390,17 +1599,12 @@ function drawCarIcon(cx, cy, sc, flipX, tag) {
 }
 
 // ============================== Synchronized Step Timeline ==============================
-// Uniform step duration keeps shared pedestrians & cars 100% aligned across all models on 1 map
 const STEP_DUR = 1.05;
 const HOLD = 0.7;
 const MAX_STEPS = RUNS.reduce((m, r) => Math.max(m, (r.frames || []).length), 0);
 const TOTAL = MAX_STEPS * STEP_DUR;
 
-// Longest frame list holds the complete shared pedestrian/car trajectory for all steps
-const MASTER_FRAMES = RUNS.reduce(
-  (best, r) => ((r.frames || []).length > best.length ? r.frames : best),
-  []
-);
+const MASTER_FRAMES = RUNS.reduce((best, r) => ((r.frames || []).length > best.length ? r.frames : best), []);
 const MASTER_INIT = RUNS.length > 0 ? RUNS[0].init : { ped: [], car: [], traffic: "Clear", battery: 25 };
 
 const models = RUNS.map(function (run, idx) {
@@ -1408,15 +1612,20 @@ const models = RUNS.map(function (run, idx) {
     idx: idx,
     run: run,
     style: styleFor(run.model, idx),
-    // Slight lane offset so parallel colored paths & robots never completely obscure each other
     laneOffset: idx - (RUNS.length - 1) / 2
   };
 });
 
-// Header & bottom legend (includes each model's colored route swatch)
+let focusedIdx = 0;
+
 $("orderTag").innerHTML =
   "<b>" + escHtml(META.orderId) + "</b> &middot; " + escHtml(META.food) +
   " &middot; " + escHtml(META.weather) + " / " + escHtml(META.tod);
+
+$("rwList").innerHTML = (META.rewards || []).map(r =>
+  '<div class="rw' + (r[0] === "Goal" ? " goal" : "") + '"><span>' + escHtml(r[0]) + "</span><span>" + escHtml(r[1]) + "</span></div>"
+).join("");
+if (!(META.rewards || []).length) $("hudRewards").style.display = "none";
 
 const modelLegendHtml = models.map(m =>
   '<span class="leg-item"><i class="leg-line" style="border-color:' + m.style.color + '"></i>' +
@@ -1427,18 +1636,46 @@ $("legendBar").innerHTML =
   modelLegendHtml +
   '<span class="leg-sep">|</span>' +
   '<span class="leg-item"><i class="leg-line" style="border-color:#64748b;border-top-width:2px"></i>Covered</span>' +
-  '<span class="leg-item"><i class="leg-line" style="border-color:#ad7411;border-top-width:2px;border-top-style:dashed"></i>Uncovered</span>' +
-  '<span class="leg-item"><i class="leg-dot" style="background:#c35b17"></i>Pickup</span>' +
-  '<span class="leg-item"><i class="leg-dot" style="background:#087e73"></i>Destination</span>';
+  '<span class="leg-item"><i class="leg-line" style="border-color:#f59e0b;border-top-width:2px;border-top-style:dashed"></i>Uncovered</span>' +
+  '<span class="leg-item"><i class="leg-dot" style="background:#ea580c"></i>Pickup</span>' +
+  '<span class="leg-item"><i class="leg-dot" style="background:#10b981"></i>Destination</span>';
+
+// Build separated per-model log tabs
+const logTabs = $("logTabs"), logBody = $("logBody");
+function renderLogTabs() {
+  logTabs.innerHTML = models.map(function (m) {
+    const active = m.idx === focusedIdx ? " active" : "";
+    return '<button class="log-tab' + active + '" data-idx="' + m.idx + '">' +
+      '<i style="background:' + m.style.color + '"></i>' + escHtml(m.run.model) + '</button>';
+  }).join("");
+  Array.from(logTabs.querySelectorAll(".log-tab")).forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      selectModel(parseInt(btn.getAttribute("data-idx"), 10));
+    });
+  });
+}
+
+let logCacheKey = "";
+let hudKey = "";
+let rankKey = "";
+
+function selectModel(idx) {
+  if (idx < 0 || idx >= models.length) return;
+  focusedIdx = idx;
+  rankKey = "";
+  hudKey = "";
+  logCacheKey = "";
+  renderLogTabs();
+}
 
 const ACTION_TEXT = function (f) {
   if (!f) return "Ready at pickup";
   switch (f.outcome) {
-    case "move": return "Move → " + NODE[f.to].name + (f.rainViolation ? " (rain!)" : "");
+    case "move": return "Move to " + NODE[f.to].name + (f.rainViolation ? " (uncovered in rain!)" : "");
     case "goal": return "Arrived at " + NODE[f.to].name;
     case "wait": return "Wait (obstacle ahead)";
-    case "retreat": return "Retreat (blocked)";
-    case "sidestep": return "Sidestep → " + NODE[f.to].name;
+    case "retreat": return "Retreat (junction blocked)";
+    case "sidestep": return "Sidestep to " + NODE[f.to].name;
     case "sidestep_failed": return "Sidestep failed";
     case "invalid": return "Invalid action";
     case "insufficient_battery": return "Not enough battery";
@@ -1467,45 +1704,28 @@ function modelStateAt(m, t) {
     return {
       m: m, i: -1, u: 1, done: true, arrived: true,
       x: s.x, y: s.y, moving: false, wob: 0,
-      stepNum: 0, totalSteps: 0,
-      score: 0, bat: m.run.init.battery,
-      isGoal: false, isFailed: true,
+      stepNum: 0, totalSteps: 0, score: 0,
+      bat: m.run.init.battery, traffic: m.run.init.traffic,
+      locId: META.startId, isGoal: false, isFailed: true,
       actionText: "No steps recorded"
     };
   }
 
   let i, u, done;
-  if (t < 0) {
-    i = 0; u = 0; done = false;
-  } else if (t >= fr.length * STEP_DUR) {
-    i = fr.length - 1; u = 1; done = true;
-  } else {
-    const raw = t / STEP_DUR;
-    i = Math.floor(raw);
-    u = raw - i;
-    done = false;
-  }
+  if (t < 0) { i = 0; u = 0; done = false; }
+  else if (t >= fr.length * STEP_DUR) { i = fr.length - 1; u = 1; done = true; }
+  else { const raw = t / STEP_DUR; i = Math.floor(raw); u = raw - i; done = false; }
 
-  const f = fr[i];
-  const prev = i > 0 ? fr[i - 1] : null;
-  const arrived = done || u > 0.5;
+  const f = fr[i], prev = i > 0 ? fr[i - 1] : null, arrived = done || u > 0.5;
   const A = NODE[f.from], B = NODE[f.to];
-
   let x = A.x, y = A.y, moving = false, wob = 0;
   if (f.from !== f.to) {
-    const e = ease(u);
-    x = lerp(A.x, B.x, e);
-    y = lerp(A.y, B.y, e);
-    moving = !done && u > 0.01 && u < 0.99;
+    const e = ease(u); x = lerp(A.x, B.x, e); y = lerp(A.y, B.y, e); moving = !done && u > 0.01 && u < 0.99;
   } else if (!done && f.outcome === "retreat") {
     let tx = A.x + 6, ty = A.y;
-    if (f.blocked !== null && f.blocked !== undefined && NODE[f.blocked]) {
-      tx = NODE[f.blocked].x; ty = NODE[f.blocked].y;
-    }
+    if (f.blocked !== null && f.blocked !== undefined && NODE[f.blocked]) { tx = NODE[f.blocked].x; ty = NODE[f.blocked].y; }
     const k = 0.34 * Math.sin(Math.PI * clamp(u, 0, 1));
-    x = lerp(A.x, tx, k);
-    y = lerp(A.y, ty, k);
-    moving = u > 0.01 && u < 0.99;
+    x = lerp(A.x, tx, k); y = lerp(A.y, ty, k); moving = u > 0.01 && u < 0.99;
   } else if (!done && (f.outcome === "invalid" || f.outcome === "sidestep_failed")) {
     wob = Math.sin(u * Math.PI * 6) * 2.8;
   }
@@ -1513,15 +1733,16 @@ function modelStateAt(m, t) {
   const stepNum = done ? fr.length : (t < 0 ? 0 : (arrived ? f.step : f.step - 1));
   const score = t < 0 ? 0 : (arrived ? f.score : (prev ? prev.score : 0));
   const bat = t < 0 ? m.run.init.battery : (arrived ? f.battery : (prev ? prev.battery : m.run.init.battery));
-  const isGoal = done && m.run.outcome === "goal";
-  const isFailed = done && m.run.outcome !== "goal";
+  const traffic = t < 0 ? m.run.init.traffic : (arrived ? f.traffic : (prev ? prev.traffic : m.run.init.traffic));
+  const locId = t < 0 ? META.startId : (arrived ? f.to : f.from);
 
   return {
     m: m, i: i, u: u, done: done, arrived: arrived,
     x: x, y: y, moving: moving, wob: wob,
     stepNum: stepNum, totalSteps: fr.length,
-    score: score, bat: bat,
-    isGoal: isGoal, isFailed: isFailed,
+    score: score, bat: bat, traffic: traffic, locId: locId,
+    isGoal: done && m.run.outcome === "goal",
+    isFailed: done && m.run.outcome !== "goal",
     actionText: t < 0 ? "Dispatched" : ACTION_TEXT(f)
   };
 }
@@ -1541,86 +1762,37 @@ function rankLiveStates(states) {
   });
 }
 
-// Shared dynamic obstacles along MASTER_FRAMES
 const carFacingLeft = [];
 function sharedObstacles(kind, t) {
   const out = [];
   if (MASTER_FRAMES.length === 0 || t < 0) {
     const list = kind === "ped" ? MASTER_INIT.ped : MASTER_INIT.car;
-    list.forEach(function (nid, j) {
-      const A = NODE[nid];
-      if (A) out.push({ x: A.x, y: A.y, moving: false, flipX: false, j: j });
-    });
+    list.forEach(function (nid, j) { const A = NODE[nid]; if (A) out.push({ x: A.x, y: A.y, moving: false, flipX: false, j: j }); });
     return out;
   }
   const clampedT = Math.min(t, MASTER_FRAMES.length * STEP_DUR - 0.0001);
   const i = Math.floor(clampedT / STEP_DUR);
   const u = t >= MASTER_FRAMES.length * STEP_DUR ? 1 : (clampedT / STEP_DUR - i);
-  const f = MASTER_FRAMES[i];
-  const from = kind === "ped" ? f.pedFrom : f.carFrom;
-  const to = kind === "ped" ? f.pedTo : f.carTo;
+  const f = MASTER_FRAMES[i], from = kind === "ped" ? f.pedFrom : f.carFrom, to = kind === "ped" ? f.pedTo : f.carTo;
   const e = ease(clamp(u, 0, 1));
   for (let j = 0; j < Math.min(from.length, to.length); j++) {
     const A = NODE[from[j]], B = NODE[to[j]];
     if (!A || !B) continue;
     const moving = t < MASTER_FRAMES.length * STEP_DUR && from[j] !== to[j] && u > 0.01 && u < 0.99;
-    if (kind === "car" && from[j] !== to[j] && Math.abs(B.x - A.x) > 0.5) {
-      carFacingLeft[j] = B.x < A.x;
-    }
-    out.push({
-      x: lerp(A.x, B.x, e),
-      y: lerp(A.y, B.y, e),
-      moving: moving,
-      flipX: kind === "car" ? !!carFacingLeft[j] : false,
-      j: j
-    });
+    if (kind === "car" && from[j] !== to[j] && Math.abs(B.x - A.x) > 0.5) carFacingLeft[j] = B.x < A.x;
+    out.push({ x: lerp(A.x, B.x, e), y: lerp(A.y, B.y, e), moving: moving, flipX: kind === "car" ? !!carFacingLeft[j] : false, j: j });
   }
   return out;
 }
 
-// ============================== Live Ranking HUD & Multi-Model Log ==============================
+// ============================== Live Ranking + Consistent Model HUD + Separated Log ==============================
 const rkList = $("rkList");
-const logBox = $("logBox"), logLines = [];
 
-function pushLog(color, text) {
-  logLines.push({ color: color, text: text });
-  while (logLines.length > 4) logLines.shift();
-  logBox.innerHTML = logLines.map(l =>
-    '<div style="color:' + l.color + '">' + escHtml(l.text) + "</div>"
-  ).join("");
-}
-
-function resetLog() {
-  logLines.length = 0;
-  pushLog("#7dd3fc", "[RACE] " + META.food + " (" + NODE[META.startId].name + " → " + NODE[META.targetId].name + ") · " + META.weather + " / " + META.tod);
-  pushLog("#9db8b4", "[SYNC] Comparing " + models.map(m => m.run.model).join(", ") + " on identical seed");
-}
-
-let lastStepLogged = -1;
-function logStepEvents(stepIdx) {
-  if (stepIdx <= lastStepLogged || stepIdx < 0) return;
-  for (let s = lastStepLogged + 1; s <= stepIdx && s < MAX_STEPS; s++) {
-    const parts = [];
-    models.forEach(function (m) {
-      const fr = m.run.frames || [];
-      if (s < fr.length) {
-        const f = fr[s];
-        parts.push(m.style.short + ": " + ACTION_TEXT(f) + " (" + (f.reward > 0 ? "+" : "") + f.reward + ")");
-      }
-    });
-    if (parts.length > 0) {
-      pushLog("#e2e8f0", "[STEP " + (s + 1) + "] " + parts.join("  |  "));
-    }
-  }
-  lastStepLogged = stepIdx;
-}
-
-let rankKey = "";
 function renderLiveRanking(ranked, stepDisplay, allEnded) {
   $("syncPill").textContent = allEnded ? "Final Ranking" : ("Step " + stepDisplay + " / " + MAX_STEPS);
 
-  const key = ranked.map((st, idx) =>
-    idx + ":" + st.m.idx + ":" + st.stepNum + ":" + st.score + ":" + st.bat + ":" + st.done + ":" + st.actionText
+  const key = focusedIdx + "||" + ranked.map((st, idx) =>
+    idx + ":" + st.m.idx + ":" + st.stepNum + ":" + st.score + ":" + st.bat + ":" + st.done
   ).join("|");
   if (key === rankKey) return;
   rankKey = key;
@@ -1630,12 +1802,12 @@ function renderLiveRanking(ranked, stepDisplay, allEnded) {
     const posCls = rank === 1 ? "p1" : (rank === 2 ? "p2" : (rank === 3 ? "p3" : ""));
     const badge = statusBadge(st.done, st.m.run.outcome, st.stepNum);
     const scoreCls = st.score < 0 ? "neg" : "";
+    const selCls = st.m.idx === focusedIdx ? " selected" : "";
     return (
-      '<div class="rk-card ' + (rank === 1 ? "top1" : "") + '" style="border-left-color:' + st.m.style.color + '">' +
+      '<div class="rk-card' + selCls + '" data-idx="' + st.m.idx + '" style="border-left-color:' + st.m.style.color + '">' +
         '<div class="rk-top">' +
           '<div class="rk-left">' +
             '<span class="rk-pos ' + posCls + '">#' + rank + '</span>' +
-            '<span class="rk-dot" style="background:' + st.m.style.color + '"></span>' +
             '<span class="rk-name">' + escHtml(st.m.run.model) + '</span>' +
           '</div>' +
           '<span class="rk-score ' + scoreCls + '">' + (st.score > 0 ? "+" : "") + st.score + ' pts</span>' +
@@ -1644,47 +1816,101 @@ function renderLiveRanking(ranked, stepDisplay, allEnded) {
           '<span class="rk-badge ' + badge[1] + '">' + escHtml(badge[0]) + '</span>' +
           '<span>Bat ' + st.bat + '/' + st.m.run.capacity + '</span>' +
         '</div>' +
-        '<div class="rk-act">' + escHtml(st.actionText) + '</div>' +
       '</div>'
     );
   }).join("");
+
+  Array.from(rkList.querySelectorAll(".rk-card")).forEach(function (card) {
+    card.addEventListener("click", function () {
+      selectModel(parseInt(card.getAttribute("data-idx"), 10));
+    });
+  });
+}
+
+function renderFocusedHud(st) {
+  if (!st) return;
+  const key = st.m.idx + ":" + st.stepNum + ":" + st.score + ":" + st.bat + ":" + st.locId + ":" + st.traffic + ":" + st.actionText;
+  if (key === hudKey) return;
+  hudKey = key;
+
+  const chip = $("focusChip");
+  chip.textContent = st.m.run.model;
+  chip.style.background = st.m.style.color;
+
+  $("hLoc").textContent = NODE[st.locId].name;
+  $("hTarget").textContent = NODE[META.targetId].name;
+  $("hCond").textContent = META.weather + " / " + META.tod;
+  $("hTraffic").textContent = st.traffic;
+  $("hTraffic").className = st.traffic === "Clear" ? "ok" : "bad";
+
+  const cap = st.m.run.capacity;
+  $("hBat").textContent = st.bat + " / " + cap;
+  $("batFill").style.width = (100 * st.bat / cap) + "%";
+  $("batFill").style.background = st.bat / cap <= 0.2 ? "#f87171" : st.bat / cap <= 0.4 ? "#fbbf24" : "#2dd4bf";
+
+  $("hudAction").textContent = st.actionText;
+  $("hCum").textContent = (st.score > 0 ? "+" : "") + st.score + " pts";
+  $("hCum").style.color = st.score < 0 ? "#fca5a5" : "#86efac";
+}
+
+function renderFocusedLog(st, t) {
+  if (!st) return;
+  const fr = st.m.run.frames || [];
+  const count = t < 0 ? 0 : (st.done ? fr.length : Math.min(fr.length, st.i + 1));
+  const key = st.m.idx + ":" + count;
+  if (key === logCacheKey) return;
+  logCacheKey = key;
+
+  const lines = [];
+  lines.push({
+    cls: "sys",
+    text: "[" + st.m.run.model.toUpperCase() + "] " + META.food + " (" + NODE[META.startId].name + " → " + NODE[META.targetId].name + ") · " + META.weather + " / " + META.tod
+  });
+  for (let k = 0; k < count; k++) {
+    const f = fr[k];
+    const cls = (f.outcome === "wait" || f.outcome === "retreat") ? "warn"
+      : (f.outcome === "goal" ? "good" : (/collision|depleted|timeout/.test(f.outcome) ? "err" : ""));
+    lines.push({
+      cls: cls,
+      text: "[STEP " + f.step + "] " + ACTION_TEXT(f) + "  (" + (f.reward > 0 ? "+" : "") + f.reward + " pts | Bat " + f.battery + "/" + st.m.run.capacity + ")"
+    });
+  }
+  logBody.innerHTML = lines.map(l => '<div class="' + l.cls + '">' + escHtml(l.text) + "</div>").join("");
+  logBody.scrollTop = logBody.scrollHeight;
 }
 
 // ============================== Render Single Map with All Models ==============================
 const rain = [];
-for (let k = 0; k < 110; k++) rain.push({ x: Math.random(), y: Math.random(), v: 0.6 + Math.random() * 0.7 });
+for (let k = 0; k < 120; k++) rain.push({ x: Math.random(), y: Math.random(), v: 0.6 + Math.random() * 0.7 });
 
 function drawOffsetPolyline(pts, offsetPx, color, width) {
   if (pts.length < 2) return;
   ctx.beginPath();
   for (let k = 0; k < pts.length; k++) {
-    const cur = pts[k];
-    const prev = k > 0 ? pts[k - 1] : cur;
-    const next = k + 1 < pts.length ? pts[k + 1] : cur;
-    let dx = next[0] - prev[0], dy = next[1] - prev[1];
-    const len = Math.hypot(dx, dy) || 1;
-    const nx = -dy / len, ny = dx / len;
-    const px = cur[0] + nx * offsetPx;
-    const py = cur[1] + ny * offsetPx;
-    if (k === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
+    const cur = pts[k], prev = k > 0 ? pts[k - 1] : cur, next = k + 1 < pts.length ? pts[k + 1] : cur;
+    const dx = next[0] - prev[0], dy = next[1] - prev[1], len = Math.hypot(dx, dy) || 1;
+    const px = cur[0] + (-dy / len) * offsetPx, py = cur[1] + (dx / len) * offsetPx;
+    if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
   }
-  ctx.strokeStyle = color;
-  ctx.lineWidth = width;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  ctx.stroke();
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke();
 }
 
 function drawScene(states, ranked, t, dt, simTime) {
-  ctx.fillStyle = "#f0f7f6";
+  ctx.fillStyle = THEME.stageBg;
   ctx.fillRect(0, 0, W, H);
 
+  ctx.save();
+  ctx.shadowColor = THEME.isNight ? "rgba(0,0,0,0.55)" : "rgba(16, 44, 60, 0.14)";
+  ctx.shadowBlur = 14;
+  ctx.shadowOffsetY = 5;
   roundRectPath(mapBox.bgX, mapBox.bgY, mapBox.bgW, mapBox.bgH, 14);
-  ctx.fillStyle = GROUND;
+  ctx.fillStyle = THEME.ground;
   ctx.fill();
-  ctx.strokeStyle = "#cfe0dc";
-  ctx.lineWidth = 1;
+  ctx.restore();
+
+  roundRectPath(mapBox.bgX, mapBox.bgY, mapBox.bgW, mapBox.bgH, 14);
+  ctx.strokeStyle = THEME.border;
+  ctx.lineWidth = 1.5;
   ctx.stroke();
 
   ctx.save();
@@ -1694,57 +1920,48 @@ function drawScene(states, ranked, t, dt, simTime) {
   MEADOWS.forEach(function (m) {
     const p1 = toPx(m[0], m[1] + m[3]);
     roundRectPath(p1[0], p1[1], m[2] * mapBox.scaleX, m[3] * mapBox.scaleY, 1.5 * mapBox.scale);
-    ctx.fillStyle = PATCH_COL;
-    ctx.fill();
+    ctx.fillStyle = THEME.patch; ctx.fill();
   });
+
+  drawAtmosphereLayer(ctx, mapBox, TOD, RAINY, THEME, simTime);
 
   const treeRx = Math.max(4.0, 1.15 * mapBox.scaleX);
   const treeRy = Math.max(3.2, 1.15 * mapBox.scaleY);
   TREES.forEach(function (tr) {
     const p = toPx(tr[0], tr[1]);
-    ctx.beginPath();
-    ctx.ellipse(p[0], p[1], treeRx, treeRy, 0, 0, Math.PI * 2);
-    ctx.fillStyle = "#5d9a54"; ctx.fill();
-    ctx.strokeStyle = "#3b7134"; ctx.lineWidth = 0.8; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(p[0], p[1], treeRx, treeRy, 0, 0, Math.PI * 2);
+    ctx.fillStyle = THEME.treeFill; ctx.fill();
+    ctx.strokeStyle = THEME.treeStroke; ctx.lineWidth = 0.8; ctx.stroke();
   });
 
-  // Base campus roads
   WORLD.edges.forEach(function (e) {
-    const A = toPx(NODE[e.a].x, NODE[e.a].y);
-    const B = toPx(NODE[e.b].x, NODE[e.b].y);
-    ctx.beginPath();
-    ctx.moveTo(A[0], A[1]);
-    ctx.lineTo(B[0], B[1]);
-    ctx.strokeStyle = e.covered ? "#64748b" : "#ad7411";
-    ctx.lineWidth = 2.0;
+    const A = toPx(NODE[e.a].x, NODE[e.a].y), B = toPx(NODE[e.b].x, NODE[e.b].y);
+    ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]);
+    ctx.strokeStyle = e.covered ? THEME.roadCovered : THEME.roadUncovered;
+    ctx.lineWidth = THEME.isNight ? 2.3 : 2.0;
     ctx.setLineDash(e.covered ? [] : [7, 5]);
     ctx.stroke();
   });
   ctx.setLineDash([]);
 
-  // Draw each model's colored route ribbon with a slight lane offset so parallel routes stay visible
   const laneGap = models.length > 3 ? 2.6 : 3.2;
   states.forEach(function (st) {
     const fr = st.m.run.frames || [];
     const pts = [toPx(NODE[META.startId].x, NODE[META.startId].y)];
     for (let k = 0; k < st.i && k < fr.length; k++) {
-      if (fr[k].from !== fr[k].to) {
-        pts.push(toPx(NODE[fr[k].to].x, NODE[fr[k].to].y));
-      }
+      if (fr[k].from !== fr[k].to) pts.push(toPx(NODE[fr[k].to].x, NODE[fr[k].to].y));
     }
     pts.push(toPx(st.x, st.y));
     if (pts.length > 1) {
-      drawOffsetPolyline(pts, st.m.laneOffset * laneGap, st.m.style.color, 3.6);
+      const lw = st.m.idx === focusedIdx ? 4.4 : 3.2;
+      drawOffsetPolyline(pts, st.m.laneOffset * laneGap, st.m.style.color, lw);
     }
   });
 
-  // Node dots + Pickup & Destination markers
   WORLD.nodes.forEach(function (n) {
     const p = toPx(n.x, n.y);
-    ctx.beginPath();
-    ctx.arc(p[0], p[1], 2.7, 0, Math.PI * 2);
-    ctx.fillStyle = "#50666e";
-    ctx.fill();
+    ctx.beginPath(); ctx.arc(p[0], p[1], 2.7, 0, Math.PI * 2);
+    ctx.fillStyle = THEME.nodeDot; ctx.fill();
   });
 
   const pulse = 0.5 + 0.5 * Math.sin(simTime * 3.5);
@@ -1753,27 +1970,20 @@ function drawScene(states, ranked, t, dt, simTime) {
 
   ctx.beginPath();
   ctx.arc(targetP[0], targetP[1], 8.5 + pulse * 4, 0, Math.PI * 2);
-  ctx.strokeStyle = "rgba(8, 126, 115, " + (0.55 - pulse * 0.35).toFixed(2) + ")";
-  ctx.lineWidth = 2;
-  ctx.stroke();
+  ctx.strokeStyle = "rgba(45, 212, 191, " + (0.65 - pulse * 0.35).toFixed(2) + ")";
+  ctx.lineWidth = 2; ctx.stroke();
 
-  [[startP, "#c35b17"], [targetP, "#087e73"]].forEach(function (m) {
-    ctx.beginPath();
-    ctx.arc(m[0][0], m[0][1], 6.2, 0, Math.PI * 2);
-    ctx.fillStyle = m[1];
-    ctx.fill();
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
+  [[startP, "#ea580c"], [targetP, "#10b981"]].forEach(function (m) {
+    ctx.beginPath(); ctx.arc(m[0][0], m[0][1], 6.2, 0, Math.PI * 2);
+    ctx.fillStyle = m[1]; ctx.fill();
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.6; ctx.stroke();
   });
 
-  // Campus landmarks & labels
   const iconScale = clamp(mapBox.scale / 5.5, 0.78, 1.05);
   WORLD.nodes.forEach(function (n) {
     const p = toPx(n.x, n.y);
     const off = ICON_OFFSETS[n.id] || [4, 15];
-    const ix = p[0] + off[0] * iconScale;
-    const iy = p[1] - off[1] * iconScale;
+    const ix = p[0] + off[0] * iconScale, iy = p[1] - off[1] * iconScale;
 
     const drawn = drawWaypointIcon(ix, iy, n.name, n.isStart, iconScale);
     if (!drawn || n.name.toLowerCase().includes("bus stop")) return;
@@ -1782,16 +1992,13 @@ function drawScene(states, ranked, t, dt, simTime) {
     const tx = align === "right" ? (ix - 15 * iconScale) : (ix + 15 * iconScale);
     const isSpecial = n.id === META.startId || n.id === META.targetId;
     ctx.font = (isSpecial ? "700 " : "500 ") + Math.round(10.5 * clamp(iconScale, 0.85, 1.08)) + "px Inter, sans-serif";
-    ctx.textAlign = align;
-    ctx.textBaseline = "middle";
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = GROUND;
+    ctx.textAlign = align; ctx.textBaseline = "middle";
+    ctx.lineWidth = 3.2; ctx.strokeStyle = THEME.labelStroke;
     ctx.strokeText(n.name, tx, iy);
-    ctx.fillStyle = "#143c42";
+    ctx.fillStyle = THEME.labelText;
     ctx.fillText(n.name, tx, iy);
   });
 
-  // Shared pedestrians & cars
   sharedObstacles("ped", t).forEach(function (o) {
     const p = toPx(o.x, o.y);
     const dx = (-15 + 9 * o.j) * iconScale;
@@ -1805,11 +2012,15 @@ function drawScene(states, ranked, t, dt, simTime) {
     drawCarIcon(p[0] + dx, p[1] + 8 * iconScale, iconScale, o.flipX, "C" + (o.j + 1));
   });
 
-  // Draw all model robots (leader drawn last so #1 stays on top, with small horizontal spread when co-located)
   const rankOf = {};
   ranked.forEach((st, idx) => { rankOf[st.m.idx] = idx + 1; });
 
-  const drawOrder = states.slice().sort((a, b) => rankOf[b.m.idx] - rankOf[a.m.idx]);
+  // Draw focused model on top so user can always follow it clearly
+  const drawOrder = states.slice().sort(function (a, b) {
+    if (a.m.idx === focusedIdx) return 1;
+    if (b.m.idx === focusedIdx) return -1;
+    return rankOf[b.m.idx] - rankOf[a.m.idx];
+  });
   drawOrder.forEach(function (st) {
     const rp = toPx(st.x, st.y);
     const spreadX = st.m.laneOffset * 7.5 * iconScale;
@@ -1821,101 +2032,67 @@ function drawScene(states, ranked, t, dt, simTime) {
       robotBob,
       pulse,
       st.m.style,
-      rankOf[st.m.idx]
+      rankOf[st.m.idx],
+      st.m.idx === focusedIdx
     );
   });
 
-  if (TOD === "Evening") {
-    ctx.fillStyle = "rgba(255, 130, 45, 0.07)";
-    ctx.fillRect(mapBox.bgX, mapBox.bgY, mapBox.bgW, mapBox.bgH);
-  } else if (TOD === "Night") {
-    ctx.fillStyle = "rgba(15, 32, 72, 0.14)";
-    ctx.fillRect(mapBox.bgX, mapBox.bgY, mapBox.bgW, mapBox.bgH);
-  }
   if (RAINY) {
-    ctx.strokeStyle = "rgba(70, 125, 175, 0.38)";
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
+    ctx.strokeStyle = THEME.rainColor; ctx.lineWidth = 1.15; ctx.beginPath();
     rain.forEach(function (r) {
-      r.y += dt * r.v * 1.25;
-      r.x -= dt * r.v * 0.22;
+      r.y += dt * r.v * 1.25; r.x -= dt * r.v * 0.22;
       if (r.y > 1) { r.y = 0; r.x = Math.random() * 1.2; }
-      const rx = mapBox.bgX + r.x * mapBox.bgW;
-      const ry = mapBox.bgY + r.y * mapBox.bgH;
-      ctx.moveTo(rx, ry);
-      ctx.lineTo(rx - 3.5, ry + 12);
+      const rx = mapBox.bgX + r.x * mapBox.bgW, ry = mapBox.bgY + r.y * mapBox.bgH;
+      ctx.moveTo(rx, ry); ctx.lineTo(rx - 3.5, ry + 13);
     });
     ctx.stroke();
   }
-
   ctx.restore();
 }
 
-// ============================== Main Race Loop ==============================
+// ============================== Main Loop & Controls ==============================
 const START_AT_END = META.finished || META.animate === false || TOTAL === 0;
-let T = START_AT_END ? (TOTAL + HOLD) : -0.5;
-let playing = !START_AT_END;
-let speed = 1;
-let ended = START_AT_END;
-let lastTs = null;
-let simTime = 0;
-
+let T = START_AT_END ? (TOTAL + HOLD) : -0.5, playing = !START_AT_END, speed = 1, ended = START_AT_END, lastTs = null, simTime = 0;
 if (!playing) $("bPlay").innerHTML = "&#9654;";
 
 let finishSent = false;
 function notifyStreamlitFinished() {
   if (finishSent || META.finished) return;
   finishSent = true;
-  try {
-    const btn = window.parent.document.querySelector(".st-key-compare_finished button");
-    if (btn) btn.click();
-  } catch (e) {}
+  try { const btn = window.parent.document.querySelector(".st-key-compare_finished button"); if (btn) btn.click(); } catch (e) {}
 }
 
 function restartAll() {
-  T = -0.5;
-  ended = false;
-  rankKey = "";
-  lastStepLogged = -1;
-  carFacingLeft.length = 0;
-  playing = true;
-  $("bPlay").innerHTML = "&#9208;";
-  resetLog();
+  T = -0.5; ended = false; rankKey = ""; hudKey = ""; logCacheKey = "";
+  carFacingLeft.length = 0; playing = true; $("bPlay").innerHTML = "&#9208;";
 }
 
 function resize() {
   const st = $("stage");
-  W = Math.max(320, st.clientWidth || 900);
-  H = Math.max(300, st.clientHeight || 760);
+  W = Math.max(320, st.clientWidth || 900); H = Math.max(300, st.clientHeight || 820);
   DPR = window.devicePixelRatio || 1;
-  canvas.width = Math.round(W * DPR);
-  canvas.height = Math.round(H * DPR);
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  computeViewport();
+  canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); computeViewport();
 }
 
 function frame(ts) {
   const dt = lastTs === null ? 0 : Math.min(0.05, (ts - lastTs) / 1000);
-  lastTs = ts;
-  simTime += dt;
+  lastTs = ts; simTime += dt;
 
   if (playing && !ended) {
     T += dt * speed;
-    if (T >= TOTAL + HOLD) {
-      T = TOTAL + HOLD;
-      ended = true;
-      playing = false;
-      $("bPlay").innerHTML = "&#9654;";
-    }
+    if (T >= TOTAL + HOLD) { T = TOTAL + HOLD; ended = true; playing = false; $("bPlay").innerHTML = "&#9654;"; }
   }
 
   const states = models.map(m => modelStateAt(m, T));
   const ranked = rankLiveStates(states);
   const stepIdx = T < 0 ? -1 : Math.min(MAX_STEPS - 1, Math.floor(T / STEP_DUR));
   const stepDisplay = T < 0 ? 0 : Math.min(MAX_STEPS, stepIdx + 1);
+  const focusedState = states[focusedIdx] || states[0];
 
-  if (stepIdx >= 0) logStepEvents(stepIdx);
   renderLiveRanking(ranked, stepDisplay, ended);
+  renderFocusedHud(focusedState);
+  renderFocusedLog(focusedState, T);
   drawScene(states, ranked, T, dt, simTime);
 
   if (ended) notifyStreamlitFinished();
@@ -1925,36 +2102,21 @@ function frame(ts) {
 $("bRestart").addEventListener("click", restartAll);
 $("bPlay").addEventListener("click", function () {
   if (ended) { restartAll(); return; }
-  playing = !playing;
-  $("bPlay").innerHTML = playing ? "&#9208;" : "&#9654;";
+  playing = !playing; $("bPlay").innerHTML = playing ? "&#9208;" : "&#9654;";
 });
 $("bSkip").addEventListener("click", function () {
-  T = TOTAL + HOLD;
-  ended = true;
-  playing = false;
-  $("bPlay").innerHTML = "&#9654;";
-  if (MAX_STEPS > 0) logStepEvents(MAX_STEPS - 1);
+  T = TOTAL + HOLD; ended = true; playing = false; $("bPlay").innerHTML = "&#9654;";
   notifyStreamlitFinished();
 });
-$("speed").addEventListener("change", function () {
-  speed = parseFloat($("speed").value) || 1;
-});
+$("speed").addEventListener("change", function () { speed = parseFloat($("speed").value) || 1; });
 window.addEventListener("resize", resize);
-window.addEventListener("keydown", function (e) {
-  if (e.key === " ") {
-    e.preventDefault && e.preventDefault();
-    $("bPlay").click();
-  }
-});
+window.addEventListener("keydown", function (e) { if (e.key === " ") { e.preventDefault && e.preventDefault(); $("bPlay").click(); } });
 
+renderLogTabs();
 resize();
-resetLog();
-if (START_AT_END && MAX_STEPS > 0) {
-  logStepEvents(MAX_STEPS - 1);
-  if (!META.finished) notifyStreamlitFinished();
-}
+if (START_AT_END && !META.finished) notifyStreamlitFinished();
 requestAnimationFrame(frame);
 })();
 </script>
 </body></html>
-"""
+""".replace("__THEME_RENDER_JS__", THEME_RENDER_JS)

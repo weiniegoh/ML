@@ -35,7 +35,7 @@ MODEL_FILES = {
 RANDOM_BASELINE = "Random baseline"
 ALL_MODELS = [*MODEL_FILES, RANDOM_BASELINE]
 BASE_DIR = Path(__file__).resolve().parent
-PLAYER_HEIGHT = 760
+PLAYER_HEIGHT = 780
 
 st.set_page_config(page_title="TAR UMT Campus Delivery", page_icon="🤖", layout="wide")
 
@@ -56,70 +56,108 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
 .stApp h1, .stApp h2, .stApp h3, .stApp h4,
 [data-testid="stWidgetLabel"] p {color:var(--ink);letter-spacing:-.025em;}
 [data-testid="stCaptionContainer"] p {color:var(--muted);}
+
+/* Tactile 3D card containers */
 [data-testid="stVerticalBlockBorderWrapper"],
 .st-key-order_form, .st-key-route_card, .st-key-tracking_map, .st-key-tracking_status,
 .st-key-summary_route, .st-key-summary_log,
 .st-key-compare_table, .st-key-compare_charts, .st-key-compare_logs {
-    background:var(--paper);border-color:var(--line)!important;
+    background:linear-gradient(180deg, #ffffff 0%, #f8fbfb 100%)!important;
+    border:1px solid #cfe0de!important;
+    border-bottom:4px solid #b8d1ce!important;
     border-radius:18px!important;
+    box-shadow:inset 0 1px 0 #ffffff, 0 10px 24px rgba(20, 44, 60, 0.09)!important;
 }
-.st-key-order_form,.st-key-route_card,.st-key-tracking_map,.st-key-tracking_status,
-.st-key-summary_route,.st-key-summary_log,
-.st-key-compare_table,.st-key-compare_charts,.st-key-compare_logs {
-    box-shadow:0 7px 25px #183d4210;
-}
+
 [data-baseweb="select"] > div, [data-baseweb="select"] input {
-    background:#fff!important;color:var(--ink)!important;border-color:var(--line);
+    background:#fff!important;color:var(--ink)!important;border-color:#cfe0de;
     border-radius:10px!important;
+    box-shadow:inset 0 1px 2px rgba(20, 44, 60, 0.05);
 }
 [data-baseweb="popover"], [role="listbox"], [role="option"] {
     background:#fff!important;color:var(--ink)!important;
 }
 [data-baseweb="popover"] * {color:var(--ink)!important;}
+
+/* Tactile 3D primary & secondary buttons */
 .stApp [data-testid="stBaseButton-primary"] {
-    background:#08786d;border-color:#08786d;color:#fff;border-radius:10px;font-weight:700;
+    background:linear-gradient(180deg, #0b8a7d 0%, #076c62 100%);
+    border:1px solid #076c62; border-bottom:3px solid #044a43;
+    color:#fff; border-radius:11px; font-weight:700;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.24), 0 4px 10px rgba(7, 92, 84, 0.22);
+    transition:transform .08s ease, box-shadow .12s ease;
 }
 .stApp [data-testid="stBaseButton-primary"]:hover {
-    background:#075c54;border-color:#075c54;color:#fff;
+    background:linear-gradient(180deg, #0d998b 0%, #07756a 100%);
+    border-color:#076c62; border-bottom-color:#044a43; color:#fff;
+    transform:translateY(-1px);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.28), 0 6px 14px rgba(7, 92, 84, 0.28);
+}
+.stApp [data-testid="stBaseButton-primary"]:active {
+    transform:translateY(1.5px); border-bottom-width:1px;
 }
 .stApp [data-testid="stBaseButton-primary"]:disabled {
-    background:#dbe6e6;border-color:#dbe6e6;color:#536b78;opacity:1;
+    background:#dbe6e6; border-color:#cbd9d9; border-bottom:3px solid #bccdcd;
+    color:#536b78; opacity:1; box-shadow:none; transform:none;
 }
 .stApp [data-testid="stBaseButton-secondary"],
 .stApp [data-testid="stBaseButton-secondaryFormSubmit"] {
-    background:#fff;color:var(--ink);border-color:var(--line);border-radius:10px;font-weight:650;
+    background:linear-gradient(180deg, #ffffff 0%, #f1f7f7 100%);
+    color:var(--ink); border:1px solid #cfe0de; border-bottom:3px solid #bad0ce;
+    border-radius:11px; font-weight:650;
+    box-shadow:inset 0 1px 0 #ffffff, 0 3px 8px rgba(20, 44, 60, 0.06);
+    transition:transform .08s ease, box-shadow .12s ease;
+}
+.stApp [data-testid="stBaseButton-secondary"]:hover,
+.stApp [data-testid="stBaseButton-secondaryFormSubmit"]:hover {
+    transform:translateY(-1px); border-color:#9bc4be;
+    box-shadow:inset 0 1px 0 #ffffff, 0 5px 12px rgba(20, 44, 60, 0.10);
+}
+.stApp [data-testid="stBaseButton-secondary"]:active {
+    transform:translateY(1.5px); border-bottom-width:1px;
 }
 .stApp button:focus-visible {outline:3px solid #54b8ad;outline-offset:3px;}
+
 .st-key-campus_nav_order button,.st-key-campus_nav_tracking button,
 .st-key-campus_nav_summary button,.st-key-campus_nav_comparison button {
-    min-height:2.65rem;font-weight:650;
+    min-height:2.7rem;font-weight:650;
 }
 .st-key-campus_nav_order [data-testid="stBaseButton-primary"],
 .st-key-campus_nav_tracking [data-testid="stBaseButton-primary"],
 .st-key-campus_nav_summary [data-testid="stBaseButton-primary"],
 .st-key-campus_nav_comparison [data-testid="stBaseButton-primary"] {
-    background:#ddf2ee;color:#075c54;border-color:#85c8bc;
+    background:linear-gradient(180deg, #e5f6f3 0%, #d2ede8 100%);
+    color:#075c54; border:1px solid #85c8bc; border-bottom:3px solid #5eb0a2;
+    box-shadow:inset 0 1px 0 #ffffff, 0 4px 10px rgba(8, 120, 109, 0.14);
 }
 .st-key-campus_nav_order button:disabled,
 .st-key-campus_nav_tracking button:disabled,
 .st-key-campus_nav_summary button:disabled,
 .st-key-campus_nav_comparison button:disabled {
-    background:#f3f7f7;color:#687c86;border-color:#dce8e8;
+    background:#f3f7f7; color:#687c86; border-color:#dce8e8; border-bottom:2px solid #d0dfdf;
+    box-shadow:none; transform:none;
 }
+
 .st-key-player_finished, .st-key-compare_finished {
     position:absolute!important;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;
 }
 .app-brand {display:flex;align-items:center;gap:.72rem;padding:.1rem 0 .2rem;}
 .brand-mark {
     display:grid;place-content:center;width:37px;height:37px;flex:none;border-radius:11px;
-    background:#0b7469;color:#fff;font-size:1.15rem;font-weight:800;
+    background:linear-gradient(180deg, #0e8d7f 0%, #08685e 100%);
+    border-bottom:3px solid #04463f;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.25), 0 4px 10px rgba(8, 104, 94, .24);
+    color:#fff;font-size:1.15rem;font-weight:800;
 }
 .brand-main {color:#162e3e;font-weight:770;line-height:1.15;font-size:1.04rem;}
 .brand-campus {color:#536b78;font-size:.75rem;}
 .hero {
     position:relative;overflow:hidden;isolation:isolate;margin:.5rem 0 .8rem;
     padding:clamp(1.25rem,2.7vw,2.05rem);
-    border-radius:20px;background:linear-gradient(110deg,#112e3b 5%,#104d4c 100%);color:#fff;
+    border-radius:20px;background:linear-gradient(110deg,#112e3b 5%,#104d4c 100%);
+    border-bottom:4px solid #082029;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.14), 0 12px 28px rgba(14, 42, 52, .20);
+    color:#fff;
 }
 .hero::before,.hero::after {
     content:"";position:absolute;z-index:-1;border:1px solid #9ce5d750;border-radius:50%;
@@ -143,7 +181,10 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
 .section-heading .aside {color:var(--muted);font-size:.78rem;}
 .route-line {
     display:flex;align-items:center;gap:.85rem;flex-wrap:wrap;
-    background:#f0f7f6;border-radius:12px;padding:.75rem .85rem;margin:.2rem 0 .48rem;
+    background:linear-gradient(180deg, #f5faf9 0%, #e9f3f2 100%);
+    border:1px solid #d5e6e4; border-bottom:3px solid #bfd7d4;
+    box-shadow:inset 0 1px 0 #ffffff, 0 4px 10px rgba(20, 44, 60, 0.05);
+    border-radius:13px;padding:.75rem .9rem;margin:.2rem 0 .55rem;
 }
 .route-label {display:block;color:var(--muted);font-size:.7rem;line-height:1.3;}
 .route-value {display:block;color:var(--ink);font-size:.91rem;font-weight:700;line-height:1.38;}
@@ -152,8 +193,10 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
 .route-pin.drop {background:#08786d;}
 .route-arrow {color:#65828b;font-size:1rem;}
 .battery-card {
-    background:#f0f7f6;border:1px solid #d8eae6;border-radius:13px;
-    padding:.9rem 1rem;color:var(--ink);
+    background:linear-gradient(180deg, #f6fbfa 0%, #e9f4f2 100%);
+    border:1px solid #cfe3df; border-bottom:3px solid #b5d2cd;
+    border-radius:14px; padding:.9rem 1rem; color:var(--ink);
+    box-shadow:inset 0 1px 0 #ffffff, 0 6px 14px rgba(20, 44, 60, 0.07);
 }
 .battery-heading {display:flex;align-items:center;justify-content:space-between;gap:.55rem;}
 .battery-heading span {font-size:.86rem;font-weight:720;}
@@ -165,17 +208,29 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
 .battery-reading {display:flex;align-items:baseline;justify-content:space-between;margin-top:.4rem;}
 .battery-reading strong {font-size:1.56rem;letter-spacing:-.04em;line-height:1.2;}
 .battery-reading small {color:var(--muted);font-size:.8rem;}
-.battery-track {height:8px;background:#d9e8e5;border-radius:999px;overflow:hidden;margin-top:.6rem;}
+.battery-track {
+    height:8px;background:#d9e8e5;border-radius:999px;overflow:hidden;margin-top:.6rem;
+    box-shadow:inset 0 1px 3px rgba(15, 40, 48, 0.16);
+}
 .battery-fill {height:100%;border-radius:inherit;}
 .result-panel {
-    padding:1.05rem 1.2rem;border:1px solid #d0e8e1;border-left:4px solid #08786d;
-    border-radius:13px;background:#eaf7f3;color:#174b3d;margin:.4rem 0 .8rem;
+    padding:1.05rem 1.2rem;border:1px solid #c6e2db;border-left:5px solid #08786d;
+    border-bottom:3px solid #aed2c9;
+    border-radius:14px;background:linear-gradient(180deg, #eefaf6 0%, #e1f4ee 100%);
+    box-shadow:inset 0 1px 0 #ffffff, 0 6px 14px rgba(8, 120, 109, 0.09);
+    color:#174b3d;margin:.4rem 0 .8rem;
 }
-.result-panel.warn {border-color:#f0dfbf;border-left-color:#a6382c;background:#fdf2e7;color:#733e22;}
+.result-panel.warn {
+    border-color:#efd8b3;border-left-color:#a6382c;border-bottom-color:#dfc092;
+    background:linear-gradient(180deg, #fef6ec 0%, #fbeddd 100%);color:#733e22;
+}
 .result-panel strong {display:block;font-size:1.18rem;line-height:1.3;letter-spacing:-.025em;}
 .result-panel span {display:block;margin-top:.2rem;font-size:.86rem;line-height:1.4;}
 [data-testid="stMetric"] {
-    background:#fff;border:1px solid var(--line);border-radius:12px;padding:.72rem .84rem;
+    background:linear-gradient(180deg, #ffffff 0%, #f3f9f9 100%);
+    border:1px solid #cfe0de; border-bottom:3px solid #bad0ce;
+    border-radius:13px; padding:.78rem .9rem;
+    box-shadow:inset 0 1px 0 #ffffff, 0 6px 14px rgba(20, 44, 60, 0.07);
 }
 [data-testid="stMetricLabel"] p, [data-testid="stMetricValue"] {color:var(--ink)!important;}
 [data-testid="stMetricValue"] {font-weight:720;letter-spacing:-.03em;}
@@ -387,7 +442,7 @@ def car_icon():
     return icon
 
 
-def waypoint_icon(name, pickup):
+def waypoint_icon(name, pickup, night=False):
     name = name.lower()
     if name.startswith("roof top"):
         return None
@@ -422,8 +477,9 @@ def waypoint_icon(name, pickup):
     else:
         icon.add_artist(Rectangle((5, 5), 20, 15, fc="#c4b49a", ec="#78664d", lw=0.9))
         icon.add_artist(Polygon([(3, 20), (15, 25), (27, 20)], fc="#8b7355", ec="#78664d"))
+        win_col = "#fde68a" if night else "#e0f2fe"
         for x in (9, 18):
-            icon.add_artist(Rectangle((x, 9), 5, 7, fc="#e0f2fe", ec="#64748b", lw=0.6))
+            icon.add_artist(Rectangle((x, 9), 5, 7, fc=win_col, ec="#64748b", lw=0.6))
     return icon
 
 
@@ -435,10 +491,31 @@ def place_icon(ax, icon, xy, offset, order):
     ax.add_artist(marker)
 
 
-def draw_map(env, start, target, path, robot_xy, pedestrians=(), cars=(), rainy=False):
-    """Static 2D map used for the order preview."""
+def draw_map(env, start, target, path, robot_xy, pedestrians=(), cars=(), rainy=False, time_of_day="Day"):
+    """Static 2D map used for the order preview (reacts to Day / Evening / Night & Rain)."""
+    is_night = time_of_day == "Night"
+    is_evening = time_of_day == "Evening"
+
+    if is_night:
+        ground = "#0d1b2a" if rainy else "#112336"
+        patch_col = "#13263a" if rainy else "#172f46"
+        tree_fc, tree_ec = "#265942", "#153828"
+        road_cov, road_uncov = "#7699b8", "#f59e0b"
+        node_col, text_col = "#94a3b8", "#eef7ff"
+    elif is_evening:
+        ground = "#dccab6" if rainy else "#f3d7b3"
+        patch_col = "#cbb7a0" if rainy else "#e6c192"
+        tree_fc, tree_ec = "#5c8c4a", "#3c612d"
+        road_cov, road_uncov = "#57534e", "#c2410c"
+        node_col, text_col = "#574436", "#3a1d0b"
+    else:
+        ground = "#d4e6ef" if rainy else "#dcead1"
+        patch_col = "#bdd6e3" if rainy else "#c6dcb5"
+        tree_fc, tree_ec = "#5d9a54", "#3b7134"
+        road_cov, road_uncov = "#64748b", "#ad7411"
+        node_col, text_col = "#50666e", "#143c42"
+
     fig, ax = plt.subplots(figsize=(12.4, 7.6), facecolor="#f0f7f6")
-    ground = "#dcebf0" if rainy else "#dcead1"
     ax.set_facecolor(ground)
     coords = env.node_coords
 
@@ -446,12 +523,23 @@ def draw_map(env, start, target, path, robot_xy, pedestrians=(), cars=(), rainy=
         (5, 88, 13, 7), (39, 82, 10, 5), (47, 49, 8, 6),
         (70, 12, 12, 6), (4, 5, 9, 5), (88, 72, 9, 5),
     ):
-        ax.add_patch(round_box(x, y, width, height, 1.5, "#c6dcb5", "none"))
+        ax.add_patch(round_box(x, y, width, height, 1.5, patch_col, "none"))
+
+    # Celestial indicator on preview map (Moon at Night, Sunset in Evening)
+    if is_night:
+        for sx, sy in ((2, 96), (16, 98), (32, 95), (50, 99), (66, 97), (86, 99), (98, 92)):
+            ax.scatter(sx, sy, s=10, c="#fef9c3", alpha=0.8, zorder=0.8)
+        ax.add_patch(Circle((97, 98), 3.1, fc="#fef08a", ec="none", zorder=0.9))
+        ax.add_patch(Circle((98.5, 99.1), 2.6, fc=ground, ec="none", zorder=0.95))
+    elif is_evening:
+        ax.add_patch(Circle((97, 98), 4.6, fc="#fb923c", alpha=0.28, ec="none", zorder=0.85))
+        ax.add_patch(Circle((97, 98), 2.8, fc="#fb923c", ec="#fde68a", lw=1.2, zorder=0.9))
+
     for x, y in (
         (4, 83), (20, 65), (25, 57), (47, 75), (58, 83), (88, 88), (96, 78),
         (5, 40), (16, 15), (35, 10), (68, 10), (76, 18), (94, 17), (96, 56),
     ):
-        ax.add_patch(Circle((x, y), 1.15, fc="#5d9a54", ec="#3b7134", lw=0.6, zorder=0.9))
+        ax.add_patch(Circle((x, y), 1.15, fc=tree_fc, ec=tree_ec, lw=0.6, zorder=0.9))
 
     for node, neighbors in env.graph.items():
         for neighbor in neighbors:
@@ -460,7 +548,7 @@ def draw_map(env, start, target, path, robot_xy, pedestrians=(), cars=(), rainy=
             uncovered = frozenset((node, neighbor)) in env.uncovered_paths
             ax.plot(
                 *zip(coords[node], coords[neighbor]),
-                color="#ad7411" if uncovered else "#64748b",
+                color=road_uncov if uncovered else road_cov,
                 linestyle="--" if uncovered else "-", linewidth=1.9, zorder=1,
             )
 
@@ -468,10 +556,10 @@ def draw_map(env, start, target, path, robot_xy, pedestrians=(), cars=(), rainy=
     if robot_xy != trail[-1]:
         trail.append(robot_xy)
     if len(trail) > 1:
-        ax.plot(*zip(*trail), color="#0891b2", linewidth=4.5, zorder=2)
+        ax.plot(*zip(*trail), color="#22d3ee" if is_night else "#0891b2", linewidth=4.5, zorder=2)
 
-    ax.scatter(*zip(*coords.values()), s=9, c="#50666e", zorder=3)
-    for node, color in ((start, "#c35b17"), (target, "#087e73")):
+    ax.scatter(*zip(*coords.values()), s=9, c=node_col, zorder=3)
+    for node, color in ((start, "#ea580c"), (target, "#10b981")):
         ax.scatter(*coords[node], c=color, s=110, edgecolors="white", linewidths=1.2, zorder=4)
 
     label_outline = [patheffects.withStroke(linewidth=2.6, foreground=ground)]
@@ -480,7 +568,7 @@ def draw_map(env, start, target, path, robot_xy, pedestrians=(), cars=(), rainy=
                31: (9, 14), 33: (-12, 17)}
     for node, xy in coords.items():
         name = env.node_names[node]
-        icon = waypoint_icon(name, node in env.start_locations)
+        icon = waypoint_icon(name, node in env.start_locations, night=is_night)
         if icon is None:
             continue
         dx, dy = offsets.get(node, (4, 15))
@@ -493,7 +581,7 @@ def draw_map(env, start, target, path, robot_xy, pedestrians=(), cars=(), rainy=
             name, xy, xytext=(horizontal, dy), textcoords="offset points",
             ha=align, va="center", fontsize=7,
             fontweight="bold" if node in (start, target) else "normal",
-            color="#143c42", zorder=6,
+            color=text_col, zorder=6,
         )
         label.set_path_effects(label_outline)
 
@@ -514,8 +602,8 @@ def draw_map(env, start, target, path, robot_xy, pedestrians=(), cars=(), rainy=
         Line2D([], [], color="#0891b2", lw=3, label="Travelled route"),
         Line2D([], [], color="#64748b", label="Covered path"),
         Line2D([], [], color="#ad7411", ls="--", label="Uncovered path"),
-        Line2D([], [], marker="o", color="#c35b17", ls="", label="Pickup"),
-        Line2D([], [], marker="o", color="#087e73", ls="", label="Destination"),
+        Line2D([], [], marker="o", color="#ea580c", ls="", label="Pickup"),
+        Line2D([], [], marker="o", color="#10b981", ls="", label="Destination"),
     ]
     if pedestrians or cars:
         legend.extend([
@@ -1049,7 +1137,11 @@ if page == "order":
         with st.container(border=True, key="route_card"):
             section_heading(st, "Campus map", "Order preview")
             route_strip(st, env.node_names[start], env.node_names[target])
-            show_map(st, env, start, target, [start], env.node_coords[start], rainy=weather == "Rainy")
+            show_map(
+                st, env, start, target, [start], env.node_coords[start],
+                rainy=weather == "Rainy",
+                time_of_day="Day" if time_of_day == "Random" else time_of_day,
+            )
             render_battery(st, env.battery_capacity, env.battery_capacity, "Dispatch battery")
 
 
@@ -1090,6 +1182,7 @@ elif page == "tracking":
             "targetId": int(target),
             "weather": first_res["weather"],
             "tod": first_res["time_of_day"],
+            "rewards": reward_rows(env),
             "run": st.session_state.get("campus_compare_run", 0),
             "animate": bool(compare_mission.get("animate", True)),
             "finished": bool(st.session_state.get("campus_compare_finished", False)),
@@ -1101,7 +1194,7 @@ elif page == "tracking":
         )
         st.caption(
             "All models were simulated independently using the exact same random seed, weather, time of day, "
-            "and pedestrian/car trajectories, then replayed together in sync. Press Space to pause or resume."
+            "and pedestrian/car trajectories, then replayed together on one map. Click any model in Live Ranking or the log tabs to inspect its steps."
         )
 
         st.button("compare finished", key="compare_finished", on_click=mark_compare_finished)
