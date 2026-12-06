@@ -1,3 +1,5 @@
+import base64
+import mimetypes
 import random
 from html import escape
 from pathlib import Path
@@ -35,7 +37,121 @@ MODEL_FILES = {
 RANDOM_BASELINE = "Random baseline"
 ALL_MODELS = [*MODEL_FILES, RANDOM_BASELINE]
 BASE_DIR = Path(__file__).resolve().parent
+FOOD_IMAGE_DIR = BASE_DIR / "food_images"
 PLAYER_HEIGHT = 780
+
+FOOD_CATALOG = {
+    # 0: Red Bricks
+    "Nasi Lemak": {
+        "price": 6.50,
+        "tag": "Signature",
+        "desc": "Fragrant coconut rice, crispy anchovies, roasted peanuts, egg, and house sambal.",
+        "slug": "nasi_lemak",
+        "style": ("#fff7ed", "#c2410c", "rice"),
+    },
+    "Roti Canai": {
+        "price": 3.50,
+        "tag": "Local Favourite",
+        "desc": "Flaky golden flatbread griddled fresh and served with warm dhal curry.",
+        "slug": "roti_canai",
+        "style": ("#fefce8", "#b45309", "flatbread"),
+    },
+    "Teh Tarik": {
+        "price": 3.00,
+        "tag": "Beverage",
+        "desc": "Classic pulled Malaysian milk tea brewed rich with a velvety foam top.",
+        "slug": "teh_tarik",
+        "style": ("#fdf4ec", "#9a3412", "drink"),
+    },
+    # 4: Yum Yum
+    "Chicken Rice": {
+        "price": 7.50,
+        "tag": "Best Seller",
+        "desc": "Tender roasted chicken over seasoned oil rice with chilli and ginger dip.",
+        "slug": "chicken_rice",
+        "style": ("#fefce8", "#ca8a04", "rice"),
+    },
+    "Wantan Mee": {
+        "price": 7.00,
+        "tag": "Noodles",
+        "desc": "Springy egg noodles tossed in dark soy sauce with char siew and wantans.",
+        "slug": "wantan_mee",
+        "style": ("#fff7ed", "#9a3412", "noodles"),
+    },
+    "Mixed Rice": {
+        "price": 8.00,
+        "tag": "Value Meal",
+        "desc": "Steamed white rice paired with your daily selection of meat and greens.",
+        "slug": "mixed_rice",
+        "style": ("#ecfdf5", "#047857", "rice"),
+    },
+    # 16: Clubhouse
+    "Club Sandwich": {
+        "price": 9.50,
+        "tag": "Freshly Made",
+        "desc": "Triple-decker toasted bread layered with grilled chicken, egg, and lettuce.",
+        "slug": "club_sandwich",
+        "style": ("#fefce8", "#b45309", "sandwich"),
+    },
+    "Burger & Fries": {
+        "price": 11.90,
+        "tag": "Combo",
+        "desc": "Juicy seared chicken patty with cheddar in a brioche bun plus golden fries.",
+        "slug": "burger_fries",
+        "style": ("#fff7ed", "#c2410c", "burger"),
+    },
+    "Iced Lemon Tea": {
+        "price": 4.20,
+        "tag": "Cold Drink",
+        "desc": "Chilled black tea infused with zesty fresh lemon slices over ice.",
+        "slug": "iced_lemon_tea",
+        "style": ("#fefce8", "#a16207", "drink"),
+    },
+    # 22: FM (CITC)
+    "Japanese Bento": {
+        "price": 12.50,
+        "tag": "Chef Pick",
+        "desc": "Teriyaki chicken box with Japanese short-grain rice, tamago, and salad.",
+        "slug": "japanese_bento",
+        "style": ("#fef2f2", "#b91c1c", "bento"),
+    },
+    "Onigiri": {
+        "price": 5.50,
+        "tag": "Light Bite",
+        "desc": "Hand-pressed Japanese rice triangle filled with tuna mayo wrapped in nori.",
+        "slug": "onigiri",
+        "style": ("#f0fdf4", "#15803d", "onigiri"),
+    },
+    "Oden": {
+        "price": 8.50,
+        "tag": "Hot Bowl",
+        "desc": "Warm savoury dashi broth simmered with fishcakes, daikon, and tofu puffs.",
+        "slug": "oden",
+        "style": ("#fff7ed", "#b45309", "noodles"),
+    },
+    # 30: Casaurina Cafe
+    "Western Chicken Chop": {
+        "price": 13.50,
+        "tag": "Signature",
+        "desc": "Crispy pan-seared chicken chop topped with black pepper sauce and wedges.",
+        "slug": "western_chicken_chop",
+        "style": ("#fef2f2", "#991b1b", "steak"),
+    },
+    "Fried Kuey Teow": {
+        "price": 8.00,
+        "tag": "Wok Hei",
+        "desc": "Flat rice noodles stir-fried with prawns, egg, bean sprouts, and chives.",
+        "slug": "fried_kuey_teow",
+        "style": ("#fff7ed", "#9a3412", "noodles"),
+    },
+    "Iced Coffee": {
+        "price": 5.80,
+        "tag": "Cafe Brew",
+        "desc": "Smooth espresso blended with chilled milk over ice for a study boost.",
+        "slug": "iced_coffee",
+        "style": ("#faf5f0", "#78350f", "drink"),
+    },
+}
 
 st.set_page_config(page_title="TAR UMT Campus Delivery", page_icon="🤖", layout="wide")
 
@@ -59,7 +175,8 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
 
 /* Tactile 3D card containers */
 [data-testid="stVerticalBlockBorderWrapper"],
-.st-key-order_form, .st-key-route_card, .st-key-tracking_map, .st-key-tracking_status,
+.st-key-route_selector_card, .st-key-order_map_card, .st-key-menu_section_card,
+.st-key-order_settings_card, .st-key-tracking_map, .st-key-tracking_status,
 .st-key-summary_route, .st-key-summary_log,
 .st-key-compare_table, .st-key-compare_charts, .st-key-compare_logs {
     background:linear-gradient(180deg, #ffffff 0%, #f8fbfb 100%)!important;
@@ -185,41 +302,119 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
     margin:.35rem 0 .35rem;padding:0;color:#fff!important;
     font-weight:760;font-size:clamp(1.8rem,3.8vw,2.8rem);line-height:1.1;letter-spacing:-.04em;
 }
-.hero p {margin:0;color:#d5ebe8;max-width:48ch;font-size:.96rem;line-height:1.5;}
+.hero p {margin:0;color:#d5ebe8;max-width:52ch;font-size:.96rem;line-height:1.5;}
 .hero-tag {
     display:inline-block;padding:.24rem .68rem;border-radius:999px;
     background:rgba(255,255,255,.08);border:1px solid rgba(145,212,197,.45);
     color:#e6f7f3;font-size:.73rem;font-weight:650;letter-spacing:.02em;
 }
-.hero-glass {
-    display:flex;align-items:center;gap:.85rem;
-    padding:.75rem 1rem;border-radius:15px;
-    background:rgba(255,255,255,.08);backdrop-filter:blur(8px);
-    border:1px solid rgba(156,229,215,.28);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.16), 0 8px 20px rgba(6,22,28,.22);
-    transition:transform .35s cubic-bezier(.22,1,.36,1), background .3s ease;
-}
-.hero:hover .hero-glass {
-    transform:translateY(-2px) scale(1.02);
-    background:rgba(255,255,255,.13);
-}
-.hero-pulse {
-    width:10px;height:10px;border-radius:50%;background:#2dd4bf;flex:none;
-    box-shadow:0 0 0 0 rgba(45,212,191,.7);
-    animation:pulseDot 2.2s infinite;
-}
-@keyframes pulseDot {
-    0% {box-shadow:0 0 0 0 rgba(45,212,191,.65);}
-    70% {box-shadow:0 0 0 9px rgba(45,212,191,0);}
-    100% {box-shadow:0 0 0 0 rgba(45,212,191,0);}
-}
-.hero-glass-title {font-size:.72rem;color:#9ce5d7;font-weight:700;text-transform:uppercase;letter-spacing:.06em;}
-.hero-glass-val {font-size:.9rem;color:#ffffff;font-weight:700;margin-top:.1rem;}
-.section-heading {display:flex;align-items:baseline;justify-content:space-between;gap:.6rem;}
+.section-heading {display:flex;align-items:baseline;justify-content:space-between;gap:.6rem;margin-bottom:.35rem;}
 .section-heading h2 {
     margin:0;padding:0;color:var(--ink);font-size:1.14rem;letter-spacing:-.025em;font-weight:730;
 }
 .section-heading .aside {color:var(--muted);font-size:.78rem;}
+
+/* Grab / Maps-style stacked route selector */
+.route-icon-cell {
+    display:flex;align-items:center;justify-content:center;height:42px;
+}
+.pickup-halo {
+    width:24px;height:24px;border-radius:50%;
+    background:rgba(37, 99, 235, 0.16);
+    display:flex;align-items:center;justify-content:center;
+}
+.pickup-core {
+    width:11px;height:11px;border-radius:50%;
+    background:#2563eb;border:2px solid #ffffff;
+    box-shadow:0 1px 4px rgba(37, 99, 235, 0.45);
+}
+.route-dots-cell {
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:4px;height:20px;
+}
+.route-dots-cell span {
+    width:3.5px;height:3.5px;border-radius:50%;background:#94a3b8;display:block;
+}
+.route-divider-line {
+    height:1px;background:#dce8e8;width:100%;margin:9px 0;
+}
+.route-field-label {
+    font-size:.73rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;
+    color:var(--muted);margin-bottom:.15rem;
+}
+.route-field-label.pickup {color:#2563eb;}
+.route-field-label.dropoff {color:#dc2626;}
+
+/* Food Menu Cards */
+.menu-card {
+    background:#ffffff;
+    border:1.5px solid #d5e5e3;
+    border-radius:16px;
+    overflow:hidden;
+    margin-bottom:.55rem;
+    box-shadow:0 4px 12px rgba(20, 44, 60, 0.05);
+    transition:transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.menu-card:hover {
+    transform:translateY(-2px);
+    border-color:#8ec5bc;
+    box-shadow:0 10px 22px rgba(20, 44, 60, 0.10);
+}
+.menu-card.selected {
+    border:2px solid #08786d;
+    background:linear-gradient(180deg, #ffffff 0%, #f1fbf9 100%);
+    box-shadow:0 10px 24px rgba(8, 120, 109, 0.16);
+}
+.menu-thumb-wrap {
+    position:relative;width:100%;height:178px;overflow:hidden;background:#eef5f4;
+}
+.menu-thumb-wrap img {
+    width:100%;height:100%;object-fit:cover;display:block;
+    transition:transform .35s ease;
+}
+.menu-card:hover .menu-thumb-wrap img {
+    transform:scale(1.04);
+}
+.menu-badge {
+    position:absolute;top:10px;left:10px;
+    padding:.22rem .58rem;border-radius:999px;
+    background:rgba(20, 44, 60, 0.78);backdrop-filter:blur(4px);
+    color:#ffffff;font-size:.7rem;font-weight:700;letter-spacing:.02em;
+}
+.menu-selected-pill {
+    position:absolute;top:10px;right:10px;
+    padding:.22rem .6rem;border-radius:999px;
+    background:#08786d;color:#ffffff;font-size:.7rem;font-weight:750;
+    box-shadow:0 3px 8px rgba(8, 120, 109, 0.35);
+}
+.menu-body {
+    padding:.85rem .95rem .9rem;
+}
+.menu-title-row {
+    display:flex;align-items:baseline;justify-content:space-between;gap:.5rem;
+}
+.menu-name {
+    font-size:1.02rem;font-weight:760;color:var(--ink);line-height:1.25;
+}
+.menu-price {
+    font-size:1.02rem;font-weight:800;color:#08786d;white-space:nowrap;
+}
+.menu-desc {
+    margin-top:.38rem;font-size:.82rem;line-height:1.45;color:var(--muted);
+    min-height:2.4rem;
+}
+
+/* Order Summary Strip inside Settings */
+.order-checkout-bar {
+    display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.8rem;
+    padding:.85rem 1.05rem;border-radius:14px;margin:.25rem 0 .8rem;
+    background:linear-gradient(180deg, #f3faf9 0%, #e7f4f2 100%);
+    border:1px solid #cce2de;border-bottom:3px solid #b5d2cd;
+}
+.checkout-item-label {font-size:.72rem;font-weight:700;text-transform:uppercase;color:var(--muted);letter-spacing:.05em;}
+.checkout-item-val {font-size:.96rem;font-weight:760;color:var(--ink);margin-top:.12rem;}
+.checkout-price {font-size:1.24rem;font-weight:820;color:#08786d;}
+
 .route-line {
     display:flex;align-items:center;gap:.85rem;flex-wrap:wrap;
     background:linear-gradient(180deg, #f5faf9 0%, #e9f3f2 100%);
@@ -231,8 +426,8 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
 .route-value {display:block;color:var(--ink);font-size:.91rem;font-weight:700;line-height:1.38;}
 .route-extra {margin-left:auto;color:#536b78;font-size:.82rem;font-weight:600;}
 .route-end {display:flex;align-items:center;gap:.52rem;}
-.route-pin {width:9px;height:9px;border-radius:50%;background:#b46627;flex:none;}
-.route-pin.drop {background:#08786d;}
+.route-pin {width:9px;height:9px;border-radius:50%;background:#2563eb;flex:none;}
+.route-pin.drop {background:#dc2626;}
 .route-arrow {color:#65828b;font-size:1rem;}
 .battery-card {
     background:linear-gradient(180deg, #f6fbfa 0%, #e9f4f2 100%);
@@ -282,12 +477,6 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
     .hero {margin-top:.25rem;}
     .hero p {font-size:.85rem;}
     .route-line {gap:.55rem;}
-    [data-testid="stHorizontalBlock"]:has(
-        > [data-testid="stColumn"] :is(.st-key-order_form, .st-key-tracking_map, .st-key-summary_route)
-    ) {flex-direction:column;}
-    [data-testid="stHorizontalBlock"]:has(
-        > [data-testid="stColumn"] :is(.st-key-order_form, .st-key-tracking_map, .st-key-summary_route)
-    ) > [data-testid="stColumn"] {width:100%!important;flex:1 1 auto!important;}
     [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .st-key-campus_nav_order) {
         display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem;
     }
@@ -303,8 +492,6 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
 [data-testid="stMainBlockContainer"] {
     animation: fadeSlideIn .35s ease-out;
 }
-
-
 .brand-mark {
     transition: transform .25s cubic-bezier(.22,1,.36,1), box-shadow .25s ease;
 }
@@ -312,20 +499,19 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
     transform: rotate(-8deg) scale(1.08);
     box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 6px 14px rgba(8, 104, 94, .34);
 }
-
-.st-key-order_form, .st-key-route_card, .st-key-summary_route, .st-key-summary_log,
+.st-key-route_selector_card, .st-key-order_map_card, .st-key-menu_section_card,
+.st-key-order_settings_card, .st-key-summary_route, .st-key-summary_log,
 .st-key-compare_table, .st-key-compare_charts, .st-key-compare_logs,
 .route-line, .battery-card, [data-testid="stMetric"] {
     transition: transform .24s cubic-bezier(.22,1,.36,1), box-shadow .24s ease, border-color .24s ease;
 }
-.st-key-order_form:hover, .st-key-route_card:hover, .st-key-summary_route:hover,
-.st-key-summary_log:hover, .st-key-compare_table:hover, .st-key-compare_charts:hover,
+.st-key-summary_route:hover, .st-key-summary_log:hover,
+.st-key-compare_table:hover, .st-key-compare_charts:hover,
 .st-key-compare_logs:hover, [data-testid="stMetric"]:hover {
     transform: translateY(-2px);
     border-color: #a9ceca!important;
     box-shadow: inset 0 1px 0 #ffffff, 0 14px 28px rgba(20, 44, 60, 0.12)!important;
 }
-
 .battery-fill {
     position: relative;
     overflow: hidden;
@@ -345,95 +531,110 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
 """, unsafe_allow_html=True)
 
 
-def apply_tracking_page_theme(weather, time_of_day):
-    """Apply Day / Evening / Night & Rain atmosphere ONLY to the Live Tracking page."""
-    if time_of_day == "Night":
-        st.markdown("""
-        <style>
-        html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
-        [data-testid="stMain"], [data-testid="stBottom"] {
-            background:#09131f!important; color:#e6f1f8!important;
-        }
-        .brand-main {color:#eef7ff!important;}
-        .brand-campus, [data-testid="stCaptionContainer"] p {color:#9bb6ca!important;}
-        .hero {
-            background:linear-gradient(115deg, #091830 0%, #173459 100%)!important;
-            border-bottom:4px solid #040b16!important;
-        }
-        .route-line {
-            background:linear-gradient(180deg, #13263a 0%, #0d1c2c 100%)!important;
-            border-color:#23415c!important; border-bottom-color:#07111c!important;
-            box-shadow:inset 0 1px 0 rgba(200,230,255,.10), 0 6px 16px rgba(0,0,0,.35)!important;
-        }
-        .route-value {color:#eef7ff!important;}
-        .route-label, .route-extra, .route-arrow {color:#9bb6ca!important;}
-        .stApp [data-testid="stBaseButton-secondary"] {
-            background:linear-gradient(180deg, #162b40 0%, #0f1f30 100%)!important;
-            color:#e6f1f8!important; border-color:#264561!important; border-bottom-color:#08121d!important;
-            box-shadow:inset 0 1px 0 rgba(200,230,255,.10), 0 4px 10px rgba(0,0,0,.35)!important;
-        }
-        .st-key-campus_nav_tracking [data-testid="stBaseButton-primary"] {
-            background:linear-gradient(180deg, #15595d 0%, #0f4145 100%)!important;
-            color:#aef4ea!important; border-color:#2fa69e!important; border-bottom-color:#08282b!important;
-            box-shadow:inset 0 1px 0 rgba(200,255,248,.16), 0 4px 12px rgba(0,0,0,.35)!important;
-        }
-        .result-panel {
-            background:linear-gradient(180deg, #113038 0%, #0c232b 100%)!important;
-            border-color:#225c63!important; border-left-color:#2dd4bf!important; border-bottom-color:#07171c!important;
-            color:#dff9f4!important; box-shadow:0 8px 18px rgba(0,0,0,.38)!important;
-        }
-        .result-panel.warn {
-            background:linear-gradient(180deg, #351d1a 0%, #261412 100%)!important;
-            border-color:#69342d!important; border-left-color:#f87171!important; border-bottom-color:#180b0a!important;
-            color:#fee2e2!important;
-        }
-        /* Keep modal popup clean white & crisp */
-        [data-testid="stDialog"] [role="dialog"] {background:#ffffff!important; color:#142c3c!important;}
-        [data-testid="stDialog"] [role="dialog"] p,
-        [data-testid="stDialog"] [role="dialog"] h1,
-        [data-testid="stDialog"] [role="dialog"] h2,
-        [data-testid="stDialog"] [role="dialog"] h3 {color:#142c3c!important;}
-        [data-testid="stDialog"] [data-testid="stBaseButton-secondary"] {
-            background:linear-gradient(180deg, #ffffff 0%, #f1f7f7 100%)!important;
-            color:#142c3c!important; border-color:#cfe0de!important; border-bottom-color:#bad0ce!important;
-            box-shadow:inset 0 1px 0 #ffffff, 0 3px 8px rgba(20, 44, 60, 0.06)!important;
-        }
-        </style>
-        """, unsafe_allow_html=True)
-    elif time_of_day == "Evening":
-        st.markdown("""
-        <style>
-        html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
-        [data-testid="stMain"], [data-testid="stBottom"] {
-            background:#faf0e4!important;
-        }
-        .hero {
-            background:linear-gradient(110deg, #4b1e14 5%, #b55422 100%)!important;
-            border-bottom:4px solid #30120b!important;
-        }
-        .route-line {
-            background:linear-gradient(180deg, #fff8f0 0%, #f6e4cf 100%)!important;
-            border-color:#e4c39d!important; border-bottom-color:#cfa577!important;
-        }
-        </style>
-        """, unsafe_allow_html=True)
-    elif weather == "Rainy":
-        st.markdown("""
-        <style>
-        html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
-        [data-testid="stMain"], [data-testid="stBottom"] {
-            background:#e8f1f5!important;
-        }
-        .hero {
-            background:linear-gradient(110deg, #163042 5%, #2a5f75 100%)!important;
-            border-bottom:4px solid #0d1f2b!important;
-        }
-        .route-line {
-            background:linear-gradient(180deg, #f3f9fc 0%, #e3eff5 100%)!important;
-            border-color:#c6dbe6!important; border-bottom-color:#acc6d4!important;
-        }
-        </style>
-        """, unsafe_allow_html=True)
+def fallback_food_svg_uri(food_name, bg, accent, dish_kind):
+    """Clean illustrated placeholder when a real photo is not yet placed in food_images/."""
+    if dish_kind == "drink":
+        art = f"""
+        <rect x="160" y="42" width="80" height="106" rx="14" fill="#ffffff" stroke="{accent}" stroke-width="5"/>
+        <rect x="168" y="68" width="64" height="72" rx="8" fill="{accent}" opacity="0.82"/>
+        <rect x="196" y="18" width="8" height="44" rx="4" fill="{accent}" transform="rotate(14 200 40)"/>
+        <circle cx="188" cy="96" r="7" fill="#ffffff" opacity="0.45"/>
+        <circle cx="212" cy="112" r="9" fill="#ffffff" opacity="0.35"/>
+        """
+    elif dish_kind == "noodles":
+        art = f"""
+        <path d="M128 96 Q134 150 200 150 Q266 150 272 96 Z" fill="{accent}"/>
+        <ellipse cx="200" cy="96" rx="72" ry="18" fill="#fff7ed" stroke="{accent}" stroke-width="4"/>
+        <path d="M150 92 Q175 74 200 90 T250 88" fill="none" stroke="#d97706" stroke-width="6" stroke-linecap="round"/>
+        <path d="M158 102 Q184 86 210 98 T244 96" fill="none" stroke="#f59e0b" stroke-width="5" stroke-linecap="round"/>
+        <line x1="215" y1="36" x2="275" y2="70" stroke="#78350f" stroke-width="5" stroke-linecap="round"/>
+        <line x1="208" y1="48" x2="270" y2="78" stroke="#78350f" stroke-width="5" stroke-linecap="round"/>
+        """
+    elif dish_kind == "burger":
+        art = f"""
+        <path d="M135 88 C135 50 265 50 265 88 Z" fill="#d97706"/>
+        <rect x="132" y="90" width="136" height="12" rx="6" fill="#22c55e"/>
+        <rect x="134" y="102" width="132" height="18" rx="7" fill="#7c2d12"/>
+        <rect x="138" y="120" width="124" height="20" rx="9" fill="#eab308"/>
+        <circle cx="176" cy="68" r="3" fill="#fef3c7"/>
+        <circle cx="200" cy="62" r="3" fill="#fef3c7"/>
+        <circle cx="224" cy="70" r="3" fill="#fef3c7"/>
+        """
+    elif dish_kind == "sandwich":
+        art = f"""
+        <polygon points="125,134 200,52 275,134" fill="#f59e0b" stroke="#b45309" stroke-width="4"/>
+        <polygon points="145,126 200,68 255,126" fill="#fffbeb"/>
+        <line x1="150" y1="112" x2="250" y2="112" stroke="#16a34a" stroke-width="7" stroke-linecap="round"/>
+        <line x1="160" y1="100" x2="240" y2="100" stroke="#dc2626" stroke-width="6" stroke-linecap="round"/>
+        """
+    elif dish_kind == "bento":
+        art = f"""
+        <rect x="118" y="46" width="164" height="104" rx="14" fill="#1e293b" stroke="{accent}" stroke-width="5"/>
+        <rect x="128" y="56" width="68" height="84" rx="8" fill="#ffffff"/>
+        <circle cx="162" cy="98" r="10" fill="#dc2626"/>
+        <rect x="204" y="56" width="68" height="38" rx="8" fill="#f59e0b"/>
+        <rect x="204" y="102" width="68" height="38" rx="8" fill="#22c55e"/>
+        """
+    elif dish_kind == "onigiri":
+        art = f"""
+        <path d="M200 44 C218 44 260 112 254 134 C248 148 152 148 146 134 C140 112 182 44 200 44 Z"
+              fill="#ffffff" stroke="#cbd5e1" stroke-width="4"/>
+        <rect x="174" y="104" width="52" height="40" rx="6" fill="#0f172a"/>
+        """
+    elif dish_kind == "steak":
+        art = f"""
+        <ellipse cx="200" cy="100" rx="82" ry="50" fill="#ffffff" stroke="#cbd5e1" stroke-width="4"/>
+        <ellipse cx="186" cy="96" rx="48" ry="28" fill="{accent}"/>
+        <line x1="164" y1="84" x2="180" y2="110" stroke="#450a0a" stroke-width="4" stroke-linecap="round"/>
+        <line x1="184" y1="80" x2="200" y2="108" stroke="#450a0a" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="244" cy="108" r="14" fill="#f59e0b"/>
+        <circle cx="238" cy="82" r="11" fill="#16a34a"/>
+        """
+    elif dish_kind == "flatbread":
+        art = f"""
+        <ellipse cx="186" cy="102" rx="62" ry="42" fill="#f59e0b" stroke="#b45309" stroke-width="4"/>
+        <ellipse cx="186" cy="102" rx="44" ry="26" fill="#fde68a" opacity="0.65"/>
+        <circle cx="256" cy="82" r="24" fill="#ffffff" stroke="#cbd5e1" stroke-width="3"/>
+        <circle cx="256" cy="82" r="18" fill="#c2410c"/>
+        """
+    else:  # rice plate
+        art = f"""
+        <ellipse cx="200" cy="102" rx="80" ry="52" fill="#ffffff" stroke="#cbd5e1" stroke-width="4"/>
+        <ellipse cx="186" cy="98" rx="42" ry="30" fill="#f8fafc" stroke="#e2e8f0" stroke-width="3"/>
+        <ellipse cx="236" cy="106" rx="22" ry="15" fill="{accent}"/>
+        <circle cx="222" cy="78" r="12" fill="#22c55e"/>
+        <circle cx="152" cy="116" r="10" fill="#f59e0b"/>
+        """
+
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200">
+        <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="{bg}"/>
+                <stop offset="100%" stop-color="#f1f5f9"/>
+            </linearGradient>
+        </defs>
+        <rect width="400" height="200" fill="url(#g)"/>
+        <circle cx="345" cy="35" r="56" fill="{accent}" opacity="0.08"/>
+        <circle cx="48" cy="175" r="64" fill="{accent}" opacity="0.07"/>
+        {art}
+    </svg>"""
+    encoded = base64.b64encode(svg.encode("utf-8")).decode("ascii")
+    return f"data:image/svg+xml;base64,{encoded}"
+
+
+@st.cache_data(show_spinner=False)
+def get_food_image_uri(food_name):
+    """Load real photo from food_images/<slug>.(jpg|jpeg|png|webp) if present, else fallback SVG."""
+    meta = FOOD_CATALOG.get(food_name, {})
+    slug = meta.get("slug", food_name.lower().replace(" ", "_"))
+    for ext in (".jpg", ".jpeg", ".png", ".webp"):
+        candidate = FOOD_IMAGE_DIR / f"{slug}{ext}"
+        if candidate.is_file():
+            mime = mimetypes.guess_type(candidate.name)[0] or "image/jpeg"
+            raw = base64.b64encode(candidate.read_bytes()).decode("ascii")
+            return f"data:{mime};base64,{raw}"
+    bg, accent, kind = meta.get("style", ("#f3f7f7", "#08786d", "rice"))
+    return fallback_food_svg_uri(food_name, bg, accent, kind)
 
 
 def model_available(model):
@@ -460,6 +661,10 @@ def clear_all_models():
         st.session_state[f"cmp_chk_{m}"] = False
 
 
+def select_food_item(item_name):
+    st.session_state.selected_food = item_name
+
+
 def hero(title, description, tag=None):
     badge = f'<span class="hero-tag">{escape(tag)}</span>' if tag else '<span class="hero-tag">RL Autonomous Navigation</span>'
     st.markdown(
@@ -468,6 +673,7 @@ def hero(title, description, tag=None):
         f'</div>',
         unsafe_allow_html=True,
     )
+
 
 def section_heading(container, title, aside=""):
     detail = f'<span class="aside">{escape(aside)}</span>' if aside else ""
@@ -594,6 +800,22 @@ def robot_icon():
     return icon
 
 
+def red_pin_icon():
+    """Red map destination pin matching the red pin in the route selector."""
+    icon = DrawingArea(28, 36, 0, 0)
+    # Outer border silhouette
+    icon.add_artist(Polygon([(4.8, 16.5), (23.2, 16.5), (14, 1.5)],
+                            fc="#991b1b", ec="#991b1b", lw=1.2))
+    icon.add_artist(Circle((14, 21.5), 10.6, fc="#991b1b", ec="white", lw=1.1))
+    # Smooth inner red fill
+    icon.add_artist(Polygon([(5.8, 16.8), (22.2, 16.8), (14, 3.0)],
+                            fc="#dc2626", ec="none"))
+    icon.add_artist(Circle((14, 21.5), 9.4, fc="#dc2626", ec="none"))
+    # White center dot
+    icon.add_artist(Circle((14, 21.5), 4.0, fc="white", ec="none"))
+    return icon
+
+
 def pedestrian_icon():
     icon = DrawingArea(22, 33, 0, 0)
     for x in (6, 12):
@@ -666,9 +888,9 @@ def place_icon(ax, icon, xy, offset, order):
     ax.add_artist(marker)
 
 
-def draw_map(env, start, target, path, robot_xy, pedestrians=(), cars=()):
-    """Static 2D map for the Order preview (always stays clean standard daytime green)."""
-    fig, ax = plt.subplots(figsize=(12.4, 7.6), facecolor="#f0f7f6")
+def draw_map(env, start, target, path, robot_xy, pedestrians=(), cars=(), show_robot=True):
+    """Static 2D map for the Order preview showing Robot at Pickup and Red Pin at Destination."""
+    fig, ax = plt.subplots(figsize=(13.6, 6.9), facecolor="#f0f7f6")
     ground = "#dcead1"
     ax.set_facecolor(ground)
     coords = env.node_coords
@@ -701,11 +923,17 @@ def draw_map(env, start, target, path, robot_xy, pedestrians=(), cars=()):
     if len(trail) > 1:
         ax.plot(*zip(*trail), color="#0891b2", linewidth=4.5, zorder=2)
 
-    ax.scatter(*zip(*coords.values()), s=9, c="#50666e", zorder=3)
-    for node, color in ((start, "#c35b17"), (target, "#087e73")):
-        ax.scatter(*coords[node], c=color, s=110, edgecolors="white", linewidths=1.2, zorder=4)
+    ax.scatter(*zip(*coords.values()), s=12, c="#50666e", zorder=3)
 
-    label_outline = [patheffects.withStroke(linewidth=2.6, foreground=ground)]
+    # Pickup blue halo + core (matches top blue dot)
+    ax.scatter(*coords[start], c="#2563eb", s=420, alpha=0.22, edgecolors="none", zorder=4)
+    ax.scatter(*coords[start], c="#2563eb", s=125, edgecolors="white", linewidths=1.8, zorder=4.5)
+
+    # Destination red halo + core (matches red pin)
+    ax.scatter(*coords[target], c="#dc2626", s=440, alpha=0.22, edgecolors="none", zorder=4)
+    ax.scatter(*coords[target], c="#dc2626", s=125, edgecolors="white", linewidths=1.8, zorder=4.5)
+
+    label_outline = [patheffects.withStroke(linewidth=2.8, foreground=ground)]
     offsets = {0: (-10, -18), 1: (0, 14), 2: (-5, 15), 3: (0, -17), 4: (3, 16),
                5: (6, 15), 17: (10, -14), 18: (-2, -15), 19: (9, -12), 26: (-3, 15),
                31: (9, 14), 33: (-12, 17)}
@@ -715,18 +943,36 @@ def draw_map(env, start, target, path, robot_xy, pedestrians=(), cars=()):
         if icon is None:
             continue
         dx, dy = offsets.get(node, (4, 15))
-        place_icon(ax, icon, xy, (dx, dy), 5)
+        # Hide generic building icon on active pickup/target so robot & red pin stay crisp
+        if node not in (start, target):
+            place_icon(ax, icon, xy, (dx, dy), 5)
         if "bus stop" in name.lower():
             continue
         align = "right" if xy[0] > 76 else "left"
         horizontal = dx - 15 if align == "right" else dx + 15
+        if node == start:
+            lbl_color, lbl_weight, lbl_size = "#1d4ed8", "bold", 8.2
+            horizontal = -20 if align == "right" else 20
+            dy_lbl = -16
+        elif node == target:
+            lbl_color, lbl_weight, lbl_size = "#b91c1c", "bold", 8.2
+            horizontal = -20 if align == "right" else 20
+            dy_lbl = -16
+        else:
+            lbl_color, lbl_weight, lbl_size = "#143c42", "normal", 7.2
+            dy_lbl = dy
+
         label = ax.annotate(
-            name, xy, xytext=(horizontal, dy), textcoords="offset points",
-            ha=align, va="center", fontsize=7,
-            fontweight="bold" if node in (start, target) else "normal",
-            color="#143c42", zorder=6,
+            name, xy, xytext=(horizontal, dy_lbl), textcoords="offset points",
+            ha=align, va="center", fontsize=lbl_size,
+            fontweight=lbl_weight, color=lbl_color, zorder=6,
         )
         label.set_path_effects(label_outline)
+
+    # Active Robot marker at Pickup & Red Pin marker at Destination
+    if show_robot:
+        place_icon(ax, robot_icon(), robot_xy, (0, 18), 9)
+    place_icon(ax, red_pin_icon(), coords[target], (0, 17), 9.5)
 
     for positions, icon_factory, tag, offset in (
         (pedestrians, pedestrian_icon, "P", -17), (cars, car_icon, "C", 16),
@@ -741,23 +987,24 @@ def draw_map(env, start, target, path, robot_xy, pedestrians=(), cars=()):
             )
 
     legend = [
-        Line2D([], [], color="#0891b2", lw=3, label="Travelled route"),
-        Line2D([], [], color="#64748b", label="Covered path"),
-        Line2D([], [], color="#ad7411", ls="--", label="Uncovered path"),
-        Line2D([], [], marker="o", color="#c35b17", ls="", label="Pickup"),
-        Line2D([], [], marker="o", color="#087e73", ls="", label="Destination"),
+        Line2D([], [], marker="o", color="#2563eb", ms=8, ls="", label="Pickup (Robot)"),
+        Line2D([], [], marker="v", color="#dc2626", ms=8, ls="", label="Destination Pin"),
+        Line2D([], [], color="#64748b", lw=2, label="Covered path"),
+        Line2D([], [], color="#ad7411", lw=2, ls="--", label="Uncovered path"),
     ]
+    if len(trail) > 1:
+        legend.insert(0, Line2D([], [], color="#0891b2", lw=3, label="Travelled route"))
     if pedestrians or cars:
         legend.extend([
             Line2D([], [], marker="$P$", color="#9a5300", ls="", label="Pedestrian"),
             Line2D([], [], marker="$C$", color="#b42318", ls="", label="Car"),
         ])
     ax.legend(handles=legend, loc="upper center", bbox_to_anchor=(.5, -.02),
-              ncol=4, frameon=False, fontsize=8.5)
+              ncol=len(legend), frameon=False, fontsize=8.8)
     ax.set(xlim=(-7, 104), ylim=(0, 106), xticks=[], yticks=[])
     for spine in ax.spines.values():
         spine.set_visible(False)
-    fig.tight_layout(pad=0.8)
+    fig.tight_layout(pad=0.7)
     return fig
 
 
@@ -940,11 +1187,9 @@ def draw_compare_charts(results_dict):
     energy = [res["initial_battery"] - res["battery"] for _, res in ranked]
     outcomes = [res["outcome"] for _, res in ranked]
 
-    # Unified TAR UMT Campus Delivery theme palette
     TEAL_MAIN = "#08786d"
     TEAL_DEEP = "#113d47"
     TEAL_MINT = "#54b8ad"
-    TEAL_SOFT = "#85c8bc"
     BRONZE = "#b46627"
     WARN_RED = "#a6382c"
     SLATE = "#536b78"
@@ -954,7 +1199,6 @@ def draw_compare_charts(results_dict):
     for ax in axes:
         ax.set_facecolor("#fbfdfd")
 
-    # 1. Final Score bar chart (theme teal for success, theme muted terracotta for fail)
     bar_colors = [TEAL_MAIN if o == "goal" else WARN_RED for o in outcomes]
     x = np.arange(len(models))
     bars = axes[0].bar(x, scores, width=0.52, color=bar_colors, edgecolor="#ffffff", linewidth=1)
@@ -976,7 +1220,6 @@ def draw_compare_charts(results_dict):
     pad = max(14, (y_hi - y_lo) * 0.2)
     axes[0].set_ylim(y_lo - pad * (1 if y_lo < 0 else 0.15), y_hi + pad)
 
-    # 2. Steps vs Energy Used grouped bar chart (deep teal + mint teal)
     w = 0.36
     b1 = axes[1].bar(x - w / 2, steps, width=w, label="Steps", color=TEAL_DEEP, edgecolor="#ffffff", linewidth=0.8)
     b2 = axes[1].bar(x + w / 2, energy, width=w, label="Energy used", color=TEAL_MINT, edgecolor="#ffffff", linewidth=0.8)
@@ -996,7 +1239,6 @@ def draw_compare_charts(results_dict):
             )
     axes[1].set_ylim(0, max(max(steps), max(energy), 5) * 1.24)
 
-    # 3. Cumulative Reward per Step line chart (harmonized teal + earth accents)
     theme_lines = [TEAL_MAIN, TEAL_DEEP, TEAL_MINT, BRONZE, SLATE]
     for idx, (model_name, res) in enumerate(ranked):
         ys = [0] + [r["Cumulative Score"] for r in res["records"]]
@@ -1032,14 +1274,12 @@ def navigate(page, mode=None):
 
 
 def mark_finished():
-    """Pressed invisibly by the single player when the animation reaches the end."""
     st.session_state.campus_finished = True
     finished = st.session_state.campus_result
     st.session_state.campus_success_popup = bool(finished) and finished["outcome"] == "goal"
 
 
 def mark_compare_finished():
-    """Pressed invisibly by the comparison player when all models finish animating."""
     st.session_state.campus_compare_finished = True
     st.session_state.campus_compare_popup = True
 
@@ -1219,81 +1459,208 @@ for column, (label, name, disabled) in zip(st.columns(3), (
 
 
 # ==============================================================================================
-# PAGE 1: ORDER (Preview map always stays standard light-green Day style)
+# PAGE 1: ORDER (Full-width Delivery App Flow: Route → Live Preview Map → Menu → Model Settings)
 # ==============================================================================================
 if page == "order":
     hero(
         "Order campus delivery",
-        "Choose your food and destination, then track a single RL model or compare multiple models side by side.",
+        "Pick your canteen and drop-off point, browse the menu, and dispatch a single RL model or compare multiple models side by side.",
     )
-    left, right = st.columns([.88, 1.35], gap="large")
-    with left:
-        with st.container(border=True, key="order_form"):
-            section_heading(st, "New order")
-            a, b = st.columns(2)
-            start = a.selectbox("Pickup restaurant", env.start_locations,
-                                format_func=env.node_names.__getitem__)
-            target = b.selectbox("Delivery destination", env.target_destinations,
-                                 format_func=env.node_names.__getitem__)
-            food = st.selectbox("Food item", env.food_menus[start])
 
-            with st.expander("Simulation settings", expanded=True):
-                run_mode = st.radio(
-                    "Evaluation mode",
-                    ["Single model", "Compare models"],
-                    index=0 if mode == "single" else 1,
-                    horizontal=True,
+    # 1. ROUTE SELECTOR (Stacked Grab / Google Maps style)
+    with st.container(border=True, key="route_selector_card"):
+        section_heading(st, "Delivery route", "Select pickup canteen and drop-off point")
+
+        # Row 1: Blue concentric dot + Pickup restaurant
+        icon_col, input_col = st.columns([0.055, 0.945], vertical_alignment="center")
+        with icon_col:
+            st.markdown(
+                '<div class="route-icon-cell" style="margin-top:16px;">'
+                '<div class="pickup-halo"><div class="pickup-core"></div></div></div>',
+                unsafe_allow_html=True,
+            )
+        with input_col:
+            st.markdown('<div class="route-field-label pickup">Pickup Restaurant</div>', unsafe_allow_html=True)
+            start = st.selectbox(
+                "Pickup restaurant",
+                env.start_locations,
+                format_func=env.node_names.__getitem__,
+                label_visibility="collapsed",
+                key="order_pickup_select",
+            )
+
+        # Connector row: three vertical dots + horizontal divider
+        dot_col, div_col = st.columns([0.055, 0.945], vertical_alignment="center")
+        with dot_col:
+            st.markdown(
+                '<div class="route-dots-cell"><span></span><span></span><span></span></div>',
+                unsafe_allow_html=True,
+            )
+        with div_col:
+            st.markdown('<div class="route-divider-line"></div>', unsafe_allow_html=True)
+
+        # Row 2: Red destination pin + Target destination
+        icon_col2, input_col2 = st.columns([0.055, 0.945], vertical_alignment="center")
+        with icon_col2:
+            st.markdown(
+                """
+                <div class="route-icon-cell" style="margin-top:16px;">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M12 2C7.86 2 4.5 5.36 4.5 9.5C4.5 14.78 12 22 12 22C12 22 19.5 14.78 19.5 9.5C19.5 5.36 16.14 2 12 2Z"
+                              stroke="#dc2626" stroke-width="2.1" fill="#fee2e2"/>
+                        <circle cx="12" cy="9.5" r="2.6" fill="#dc2626"/>
+                    </svg>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+        with input_col2:
+            st.markdown('<div class="route-field-label dropoff">Delivery Destination</div>', unsafe_allow_html=True)
+            target = st.selectbox(
+                "Delivery destination",
+                env.target_destinations,
+                format_func=env.node_names.__getitem__,
+                label_visibility="collapsed",
+                key="order_target_select",
+            )
+
+    # 2. FULL-WIDTH LIVE PREVIEW MAP (Robot at Pickup + Red Pin at Destination)
+    with st.container(border=True, key="order_map_card"):
+        section_heading(
+            st,
+            "Campus route preview",
+            f"Robot stationed at {env.node_names[start]}  ·  Pin set at {env.node_names[target]}",
+        )
+        show_map(st, env, start, target, [start], env.node_coords[start], show_robot=True)
+
+    # 3. RESTAURANT MENU CARDS (3 dishes with image + price)
+    canteen_menu = env.food_menus[start]
+    if st.session_state.get("selected_food") not in canteen_menu:
+        st.session_state.selected_food = canteen_menu[0]
+    food = st.session_state.selected_food
+
+    with st.container(border=True, key="menu_section_card"):
+        section_heading(
+            st,
+            f"{env.node_names[start]} Menu",
+            f"Choose 1 item ({len(canteen_menu)} dishes available)",
+        )
+        menu_cols = st.columns(3, gap="medium")
+        for col, item_name in zip(menu_cols, canteen_menu):
+            item_info = FOOD_CATALOG.get(item_name, {"price": 7.00, "tag": "Campus Meal", "desc": "Freshly prepared campus meal."})
+            is_selected = (food == item_name)
+            img_uri = get_food_image_uri(item_name)
+            selected_cls = "selected" if is_selected else ""
+            selected_pill = '<span class="menu-selected-pill">Selected</span>' if is_selected else ""
+
+            with col:
+                st.markdown(
+                    f"""
+                    <div class="menu-card {selected_cls}">
+                        <div class="menu-thumb-wrap">
+                            <img src="{img_uri}" alt="{escape(item_name)}"/>
+                            <span class="menu-badge">{escape(item_info["tag"])}</span>
+                            {selected_pill}
+                        </div>
+                        <div class="menu-body">
+                            <div class="menu-title-row">
+                                <span class="menu-name">{escape(item_name)}</span>
+                                <span class="menu-price">RM {item_info["price"]:.2f}</span>
+                            </div>
+                            <div class="menu-desc">{escape(item_info["desc"])}</div>
+                        </div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+                st.button(
+                    "Selected" if is_selected else "Select item",
+                    key=f"pick_food_{start}_{item_name}",
+                    type="primary" if is_selected else "secondary",
+                    on_click=select_food_item,
+                    args=(item_name,),
+                    use_container_width=True,
                 )
 
-                if run_mode == "Single model":
-                    model = st.selectbox("Navigation model", ALL_MODELS)
-                    selected_models = [model]
-                else:
-                    st.caption("Select models to compare under the exact same weather, time of day, and traffic:")
-                    c1, c2 = st.columns(2)
-                    c1.button("Select all", on_click=select_all_models, use_container_width=True)
-                    c2.button("Clear all", on_click=clear_all_models, use_container_width=True)
+    # 4. SIMULATION SETTINGS & FULL-WIDTH DISPATCH
+    food_price = FOOD_CATALOG.get(food, {}).get("price", 7.00)
+    with st.container(border=True, key="order_settings_card"):
+        section_heading(st, "Simulation & dispatch settings", "Configure RL agent and campus conditions")
 
-                    selected_models = []
-                    for m in ALL_MODELS:
-                        avail = model_available(m)
-                        lbl = m if avail else f"{m} (missing {MODEL_FILES[m]})"
-                        if st.checkbox(lbl, key=f"cmp_chk_{m}", disabled=not avail):
-                            selected_models.append(m)
+        st.markdown(
+            f"""
+            <div class="order-checkout-bar">
+                <div>
+                    <div class="checkout-item-label">Order Summary</div>
+                    <div class="checkout-item-val">{escape(food)} &nbsp;·&nbsp; {escape(env.node_names[start])} → {escape(env.node_names[target])}</div>
+                </div>
+                <div class="checkout-price">RM {food_price:.2f}</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
-                a, b = st.columns(2)
-                weather = a.selectbox("Weather", ["Random", "Sunny", "Rainy"])
-                time_of_day = b.selectbox("Time of day", ["Random", "Day", "Evening", "Night"])
-                
+        settings_left, settings_right = st.columns([1.35, 1], gap="large")
+        with settings_left:
+            run_mode = st.radio(
+                "Evaluation mode",
+                ["Single model", "Compare models"],
+                index=0 if mode == "single" else 1,
+                horizontal=True,
+            )
+
             if run_mode == "Single model":
-                missing_file = not model_available(selected_models[0])
-                if missing_file:
-                    st.caption(
-                        f"{selected_models[0]} needs `{MODEL_FILES[selected_models[0]]}`. "
-                        "Choose Random baseline to try tracking."
-                    )
-                st.button(
-                    "Dispatch order", type="primary", on_click=dispatch_single,
-                    args=(start, target, food, weather, time_of_day, selected_models[0], True),
-                    disabled=missing_file, use_container_width=True,
-                )
+                model = st.selectbox("Navigation model", ALL_MODELS)
+                selected_models = [model]
             else:
-                too_few = len(selected_models) < 2
-                if too_few:
-                    st.caption("Select at least 2 available models to run a fair comparison.")
-                st.button(
-                    f"Dispatch comparison ({len(selected_models)} models)",
-                    type="primary", on_click=dispatch_compare,
-                    args=(start, target, food, weather, time_of_day, selected_models, True),
-                    disabled=too_few, use_container_width=True,
-                )
+                st.caption("Select models to compare under the exact same weather, time of day, and traffic:")
+                c1, c2 = st.columns(2)
+                c1.button("Select all", on_click=select_all_models, use_container_width=True)
+                c2.button("Clear all", on_click=clear_all_models, use_container_width=True)
 
-    with right:
-        with st.container(border=True, key="route_card"):
-            section_heading(st, "Campus map", "Order preview")
-            route_strip(st, env.node_names[start], env.node_names[target])
-            show_map(st, env, start, target, [start], env.node_coords[start])
+                selected_models = []
+                chk_cols = st.columns(2)
+                for idx, m in enumerate(ALL_MODELS):
+                    avail = model_available(m)
+                    lbl = m if avail else f"{m} (missing {MODEL_FILES[m]})"
+                    if chk_cols[idx % 2].checkbox(lbl, key=f"cmp_chk_{m}", disabled=not avail):
+                        selected_models.append(m)
+
+        with settings_right:
+            w_col, t_col = st.columns(2)
+            weather = w_col.selectbox("Weather", ["Random", "Sunny", "Rainy"])
+            time_of_day = t_col.selectbox("Time of day", ["Random", "Day", "Evening", "Night"])
             render_battery(st, env.battery_capacity, env.battery_capacity, "Dispatch battery")
+
+        st.markdown("<div style='height:.5rem'></div>", unsafe_allow_html=True)
+
+        if run_mode == "Single model":
+            missing_file = not model_available(selected_models[0])
+            if missing_file:
+                st.caption(
+                    f"{selected_models[0]} needs `{MODEL_FILES[selected_models[0]]}`. "
+                    "Choose Random baseline to try tracking."
+                )
+            st.button(
+                f"Dispatch order · {food} (RM {food_price:.2f})",
+                type="primary",
+                on_click=dispatch_single,
+                args=(start, target, food, weather, time_of_day, selected_models[0], True),
+                disabled=missing_file,
+                use_container_width=True,
+            )
+        else:
+            too_few = len(selected_models) < 2
+            if too_few:
+                st.caption("Select at least 2 available models to run a fair comparison.")
+            st.button(
+                f"Dispatch comparison ({len(selected_models)} models) · {food} (RM {food_price:.2f})",
+                type="primary",
+                on_click=dispatch_compare,
+                args=(start, target, food, weather, time_of_day, selected_models, True),
+                disabled=too_few,
+                use_container_width=True,
+            )
 
 
 # ==============================================================================================
@@ -1315,7 +1682,7 @@ elif page == "tracking":
             st.session_state.campus_compare_results = compare_results
 
         first_res = next(iter(compare_results.values()))
-       
+
         hero(
             "Comparison live tracking",
             f'{order["food"]} · {len(models)} models running on identical campus conditions',
@@ -1359,7 +1726,6 @@ elif page == "tracking":
         with third:
             export_compare_csv(compare_results, env, "cmp_tracking_csv")
 
-        # Same completion popup style as Single Model
         if st.session_state.pop("campus_compare_popup", False) and hasattr(st, "dialog"):
             ranked_cmp = rank_compare_results(compare_results)
             best_name, best_res = ranked_cmp[0]
@@ -1419,7 +1785,6 @@ elif page == "tracking":
                 st.error(str(exc))
                 st.stop()
             st.session_state.campus_result = result
-
 
         hero("Track your delivery", f'{order["food"]} · {model}', order_id)
         route_strip(
