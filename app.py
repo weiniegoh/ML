@@ -256,25 +256,24 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
     display:flex;
     align-items:center;
     justify-content:center;
-    background:#ffffff;
-    border:1px solid #cfe0de;
-    border-bottom:3px solid #bad0ce;
-    border-radius:13px;
-    padding:.34rem .82rem;
-    box-shadow:inset 0 1px 0 #ffffff, 0 4px 10px rgba(20, 44, 60, 0.06);
-    transition:transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+    background:transparent;
+    border:none;
+    border-radius:0;
+    padding:0;
+    box-shadow:none;
+    transition:transform .2s ease, opacity .2s ease;
 }
 .brand-logo-pill:hover {
     transform:translateY(-1px);
-    border-color:#9bc4be;
-    box-shadow:inset 0 1px 0 #ffffff, 0 6px 14px rgba(20, 44, 60, 0.10);
+    opacity:.92;
 }
 .brand-logo-pill img {
-    height:32px;
+    height:38px;
     width:auto;
-    max-width:190px;
+    max-width:210px;
     object-fit:contain;
     display:block;
+    mix-blend-mode:multiply;
 }
 .brand-logo-fallback {
     font-size:.8rem;
