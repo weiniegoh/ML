@@ -380,10 +380,10 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
 }
 /* Uniform fixed-size photo box: auto-crops any image cleanly without stretching */
 .menu-thumb-wrap {
-    width:100%;
-    height:190px;
-    overflow:hidden;
-    background:#eef5f4;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    background: #eef5f4;
 }
 .menu-thumb-wrap img {
     width:100%;
