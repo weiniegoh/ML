@@ -42,114 +42,93 @@ PLAYER_HEIGHT = 780
 
 FOOD_CATALOG = {
     # 0: Red Bricks
+    "Zhajiangmian": {
+        "price": 7.50,
+        "desc": "Wheat noodles topped with savoury minced meat bean sauce and fresh cucumber strips.",
+        "slug": "zhajiangmian",
+        "style": ("#fff7ed", "#9a3412", "noodles"),
+    },
     "Nasi Lemak": {
         "price": 6.50,
-        "tag": "Signature",
-        "desc": "Fragrant coconut rice, crispy anchovies, roasted peanuts, egg, and house sambal.",
+        "desc": "Fragrant coconut rice with crispy anchovies, peanuts, boiled egg, and sambal.",
         "slug": "nasi_lemak",
         "style": ("#fff7ed", "#c2410c", "rice"),
     },
-    "Roti Canai": {
-        "price": 3.50,
-        "tag": "Local Favourite",
-        "desc": "Flaky golden flatbread griddled fresh and served with warm dhal curry.",
-        "slug": "roti_canai",
-        "style": ("#fefce8", "#b45309", "flatbread"),
-    },
-    "Teh Tarik": {
-        "price": 3.00,
-        "tag": "Beverage",
-        "desc": "Classic pulled Malaysian milk tea brewed rich with a velvety foam top.",
-        "slug": "teh_tarik",
-        "style": ("#fdf4ec", "#9a3412", "drink"),
+    "Claypot Rice": {
+        "price": 9.00,
+        "desc": "Slow-cooked claypot rice with marinated chicken, Chinese sausage, and dark soy glaze.",
+        "slug": "claypot_rice",
+        "style": ("#fefce8", "#92400e", "rice"),
     },
     # 4: Yum Yum
     "Chicken Rice": {
         "price": 7.50,
-        "tag": "Best Seller",
-        "desc": "Tender roasted chicken over seasoned oil rice with chilli and ginger dip.",
+        "desc": "Tender roasted chicken over fragrant oil rice with chilli and ginger sauce.",
         "slug": "chicken_rice",
         "style": ("#fefce8", "#ca8a04", "rice"),
     },
     "Wantan Mee": {
         "price": 7.00,
-        "tag": "Noodles",
-        "desc": "Springy egg noodles tossed in dark soy sauce with char siew and wantans.",
+        "desc": "Springy egg noodles tossed in dark soy sauce with char siew and soup wantans.",
         "slug": "wantan_mee",
         "style": ("#fff7ed", "#9a3412", "noodles"),
     },
     "Mixed Rice": {
         "price": 8.00,
-        "tag": "Value Meal",
-        "desc": "Steamed white rice paired with your daily selection of meat and greens.",
+        "desc": "Steamed white rice served with your daily pick of homestyle meat and greens.",
         "slug": "mixed_rice",
         "style": ("#ecfdf5", "#047857", "rice"),
     },
     # 16: Clubhouse
-    "Club Sandwich": {
-        "price": 9.50,
-        "tag": "Freshly Made",
-        "desc": "Triple-decker toasted bread layered with grilled chicken, egg, and lettuce.",
-        "slug": "club_sandwich",
-        "style": ("#fefce8", "#b45309", "sandwich"),
-    },
-    "Burger & Fries": {
-        "price": 11.90,
-        "tag": "Combo",
-        "desc": "Juicy seared chicken patty with cheddar in a brioche bun plus golden fries.",
-        "slug": "burger_fries",
-        "style": ("#fff7ed", "#c2410c", "burger"),
-    },
-    "Iced Lemon Tea": {
-        "price": 4.20,
-        "tag": "Cold Drink",
-        "desc": "Chilled black tea infused with zesty fresh lemon slices over ice.",
-        "slug": "iced_lemon_tea",
-        "style": ("#fefce8", "#a16207", "drink"),
-    },
-    # 22: FM (CITC)
-    "Japanese Bento": {
-        "price": 12.50,
-        "tag": "Chef Pick",
-        "desc": "Teriyaki chicken box with Japanese short-grain rice, tamago, and salad.",
-        "slug": "japanese_bento",
-        "style": ("#fef2f2", "#b91c1c", "bento"),
-    },
-    "Onigiri": {
-        "price": 5.50,
-        "tag": "Light Bite",
-        "desc": "Hand-pressed Japanese rice triangle filled with tuna mayo wrapped in nori.",
-        "slug": "onigiri",
-        "style": ("#f0fdf4", "#15803d", "onigiri"),
-    },
-    "Oden": {
+    "Thai Fried Rice": {
         "price": 8.50,
-        "tag": "Hot Bowl",
-        "desc": "Warm savoury dashi broth simmered with fishcakes, daikon, and tofu puffs.",
-        "slug": "oden",
-        "style": ("#fff7ed", "#b45309", "noodles"),
+        "desc": "Wok-fried rice with aromatic basil, sweet chilli paste, egg, and fresh lime.",
+        "slug": "thai_fried_rice",
+        "style": ("#fefce8", "#b45309", "rice"),
     },
-    # 30: Casaurina Cafe
-    "Western Chicken Chop": {
-        "price": 13.50,
-        "tag": "Signature",
-        "desc": "Crispy pan-seared chicken chop topped with black pepper sauce and wedges.",
-        "slug": "western_chicken_chop",
+    "Chicken Chop Rice": {
+        "price": 10.50,
+        "desc": "Crispy pan-seared chicken chop served over warm rice with black pepper gravy.",
+        "slug": "chicken_chop_rice",
         "style": ("#fef2f2", "#991b1b", "steak"),
     },
+    "Curry Chicken Wantan Mee": {
+        "price": 8.50,
+        "desc": "Springy wantan noodles drenched in rich spiced curry gravy with tender chicken.",
+        "slug": "curry_chicken_wantan_mee",
+        "style": ("#fff7ed", "#c2410c", "noodles"),
+    },
+    # 22: FM (CITC)
+    "Fish and Chips": {
+        "price": 12.90,
+        "desc": "Golden battered fish fillet paired with crispy fries, coleslaw, and tartar dip.",
+        "slug": "fish_and_chips",
+        "style": ("#fefce8", "#b45309", "steak"),
+    },
+    "Nasi Lemak Ayam Rendang": {
+        "price": 9.50,
+        "desc": "Coconut rice served with slow-simmered spiced chicken rendang, egg, and sambal.",
+        "slug": "nasi_lemak_ayam_rendang",
+        "style": ("#fef2f2", "#b91c1c", "rice"),
+    },
+    "Carbonara": {
+        "price": 11.50,
+        "desc": "Creamy parmesan spaghetti tossed with sautéed mushrooms, turkey ham, and herbs.",
+        "slug": "carbonara",
+        "style": ("#fefce8", "#a16207", "noodles"),
+    },
+    # 30: Casaurina Cafe
     "Fried Kuey Teow": {
         "price": 8.00,
-        "tag": "Wok Hei",
-        "desc": "Flat rice noodles stir-fried with prawns, egg, bean sprouts, and chives.",
+        "desc": "Smoky wok-fried flat rice noodles with prawns, egg, bean sprouts, and chives.",
         "slug": "fried_kuey_teow",
         "style": ("#fff7ed", "#9a3412", "noodles"),
     },
-    "Iced Coffee": {
-        "price": 5.80,
-        "tag": "Cafe Brew",
-        "desc": "Smooth espresso blended with chilled milk over ice for a study boost.",
-        "slug": "iced_coffee",
-        "style": ("#faf5f0", "#78350f", "drink"),
+    "Prawn Noodles": {
+        "price": 8.50,
+        "desc": "Rich prawn-simmered broth with yellow noodles, fresh prawns, kangkung, and egg.",
+        "slug": "prawn_noodles",
+        "style": ("#fef2f2", "#c2410c", "noodles"),
     },
 }
 
@@ -345,63 +324,110 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
 .route-field-label.pickup {color:#2563eb;}
 .route-field-label.dropoff {color:#dc2626;}
 
-/* Food Menu Cards */
+/* Clickable Full-Card Food Menu (no separate button below) */
+[class*="st-key-food_slot_"] {
+    position:relative!important;
+    gap:0!important;
+}
+[class*="st-key-food_slot_"] > div[data-testid="stVerticalBlock"] {
+    position:relative!important;
+    gap:0!important;
+}
+[class*="st-key-food_slot_"] [class*="st-key-pick_food_"] {
+    position:absolute!important;
+    inset:0!important;
+    width:100%!important;
+    height:100%!important;
+    z-index:20!important;
+    margin:0!important;
+    padding:0!important;
+}
+[class*="st-key-food_slot_"] [class*="st-key-pick_food_"] [data-testid="stButton"],
+[class*="st-key-food_slot_"] [class*="st-key-pick_food_"] button {
+    width:100%!important;
+    height:100%!important;
+    min-height:100%!important;
+    opacity:0!important;
+    cursor:pointer!important;
+    border:none!important;
+    background:transparent!important;
+    box-shadow:none!important;
+    padding:0!important;
+    margin:0!important;
+}
 .menu-card {
     background:#ffffff;
     border:1.5px solid #d5e5e3;
     border-radius:16px;
     overflow:hidden;
-    margin-bottom:.55rem;
+    margin:0;
     box-shadow:0 4px 12px rgba(20, 44, 60, 0.05);
     transition:transform .2s ease, border-color .2s ease, box-shadow .2s ease;
 }
-.menu-card:hover {
+[class*="st-key-food_slot_"]:hover .menu-card {
     transform:translateY(-2px);
-    border-color:#8ec5bc;
-    box-shadow:0 10px 22px rgba(20, 44, 60, 0.10);
+    border-color:#68b8ac;
+    box-shadow:0 10px 22px rgba(20, 44, 60, 0.11);
+}
+[class*="st-key-food_slot_"]:has(button:focus-visible) .menu-card {
+    outline:3px solid #54b8ad;
+    outline-offset:2px;
 }
 .menu-card.selected {
-    border:2px solid #08786d;
+    border:2.5px solid #08786d;
     background:linear-gradient(180deg, #ffffff 0%, #f1fbf9 100%);
-    box-shadow:0 10px 24px rgba(8, 120, 109, 0.16);
+    box-shadow:0 10px 24px rgba(8, 120, 109, 0.18);
 }
+/* Uniform fixed-size photo box: auto-crops any image cleanly without stretching */
 .menu-thumb-wrap {
-    position:relative;width:100%;height:178px;overflow:hidden;background:#eef5f4;
+    width:100%;
+    height:190px;
+    overflow:hidden;
+    background:#eef5f4;
 }
 .menu-thumb-wrap img {
-    width:100%;height:100%;object-fit:cover;display:block;
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    object-position:center;
+    display:block;
     transition:transform .35s ease;
 }
-.menu-card:hover .menu-thumb-wrap img {
+[class*="st-key-food_slot_"]:hover .menu-thumb-wrap img {
     transform:scale(1.04);
 }
-.menu-badge {
-    position:absolute;top:10px;left:10px;
-    padding:.22rem .58rem;border-radius:999px;
-    background:rgba(20, 44, 60, 0.78);backdrop-filter:blur(4px);
-    color:#ffffff;font-size:.7rem;font-weight:700;letter-spacing:.02em;
-}
-.menu-selected-pill {
-    position:absolute;top:10px;right:10px;
-    padding:.22rem .6rem;border-radius:999px;
-    background:#08786d;color:#ffffff;font-size:.7rem;font-weight:750;
-    box-shadow:0 3px 8px rgba(8, 120, 109, 0.35);
-}
 .menu-body {
-    padding:.85rem .95rem .9rem;
+    padding:.9rem 1rem 1rem;
 }
 .menu-title-row {
-    display:flex;align-items:baseline;justify-content:space-between;gap:.5rem;
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:.6rem;
+    min-height:2.55rem;
 }
 .menu-name {
-    font-size:1.02rem;font-weight:760;color:var(--ink);line-height:1.25;
+    font-size:1rem;
+    font-weight:760;
+    color:var(--ink);
+    line-height:1.25;
 }
 .menu-price {
-    font-size:1.02rem;font-weight:800;color:#08786d;white-space:nowrap;
+    font-size:1rem;
+    font-weight:800;
+    color:#08786d;
+    white-space:nowrap;
 }
 .menu-desc {
-    margin-top:.38rem;font-size:.82rem;line-height:1.45;color:var(--muted);
+    margin-top:.32rem;
+    font-size:.82rem;
+    line-height:1.45;
+    color:var(--muted);
     min-height:2.4rem;
+    display:-webkit-box;
+    -webkit-line-clamp:2;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
 }
 
 /* Order Summary Strip inside Settings */
@@ -531,110 +557,67 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
 """, unsafe_allow_html=True)
 
 
-def fallback_food_svg_uri(food_name, bg, accent, dish_kind):
+def fallback_food_svg_uri(bg, accent, dish_kind):
     """Clean illustrated placeholder when a real photo is not yet placed in food_images/."""
-    if dish_kind == "drink":
-        art = f"""
-        <rect x="160" y="42" width="80" height="106" rx="14" fill="#ffffff" stroke="{accent}" stroke-width="5"/>
-        <rect x="168" y="68" width="64" height="72" rx="8" fill="{accent}" opacity="0.82"/>
-        <rect x="196" y="18" width="8" height="44" rx="4" fill="{accent}" transform="rotate(14 200 40)"/>
-        <circle cx="188" cy="96" r="7" fill="#ffffff" opacity="0.45"/>
-        <circle cx="212" cy="112" r="9" fill="#ffffff" opacity="0.35"/>
-        """
-    elif dish_kind == "noodles":
-        art = f"""
-        <path d="M128 96 Q134 150 200 150 Q266 150 272 96 Z" fill="{accent}"/>
-        <ellipse cx="200" cy="96" rx="72" ry="18" fill="#fff7ed" stroke="{accent}" stroke-width="4"/>
-        <path d="M150 92 Q175 74 200 90 T250 88" fill="none" stroke="#d97706" stroke-width="6" stroke-linecap="round"/>
-        <path d="M158 102 Q184 86 210 98 T244 96" fill="none" stroke="#f59e0b" stroke-width="5" stroke-linecap="round"/>
-        <line x1="215" y1="36" x2="275" y2="70" stroke="#78350f" stroke-width="5" stroke-linecap="round"/>
-        <line x1="208" y1="48" x2="270" y2="78" stroke="#78350f" stroke-width="5" stroke-linecap="round"/>
-        """
-    elif dish_kind == "burger":
-        art = f"""
-        <path d="M135 88 C135 50 265 50 265 88 Z" fill="#d97706"/>
-        <rect x="132" y="90" width="136" height="12" rx="6" fill="#22c55e"/>
-        <rect x="134" y="102" width="132" height="18" rx="7" fill="#7c2d12"/>
-        <rect x="138" y="120" width="124" height="20" rx="9" fill="#eab308"/>
-        <circle cx="176" cy="68" r="3" fill="#fef3c7"/>
-        <circle cx="200" cy="62" r="3" fill="#fef3c7"/>
-        <circle cx="224" cy="70" r="3" fill="#fef3c7"/>
-        """
-    elif dish_kind == "sandwich":
-        art = f"""
-        <polygon points="125,134 200,52 275,134" fill="#f59e0b" stroke="#b45309" stroke-width="4"/>
-        <polygon points="145,126 200,68 255,126" fill="#fffbeb"/>
-        <line x1="150" y1="112" x2="250" y2="112" stroke="#16a34a" stroke-width="7" stroke-linecap="round"/>
-        <line x1="160" y1="100" x2="240" y2="100" stroke="#dc2626" stroke-width="6" stroke-linecap="round"/>
-        """
-    elif dish_kind == "bento":
-        art = f"""
-        <rect x="118" y="46" width="164" height="104" rx="14" fill="#1e293b" stroke="{accent}" stroke-width="5"/>
-        <rect x="128" y="56" width="68" height="84" rx="8" fill="#ffffff"/>
-        <circle cx="162" cy="98" r="10" fill="#dc2626"/>
-        <rect x="204" y="56" width="68" height="38" rx="8" fill="#f59e0b"/>
-        <rect x="204" y="102" width="68" height="38" rx="8" fill="#22c55e"/>
-        """
-    elif dish_kind == "onigiri":
-        art = f"""
-        <path d="M200 44 C218 44 260 112 254 134 C248 148 152 148 146 134 C140 112 182 44 200 44 Z"
-              fill="#ffffff" stroke="#cbd5e1" stroke-width="4"/>
-        <rect x="174" y="104" width="52" height="40" rx="6" fill="#0f172a"/>
-        """
+    if dish_kind == "noodles":
+        art = (
+            f'<path d="M128 96 Q134 150 200 150 Q266 150 272 96 Z" fill="{accent}"/>'
+            f'<ellipse cx="200" cy="96" rx="72" ry="18" fill="#fff7ed" stroke="{accent}" stroke-width="4"/>'
+            '<path d="M150 92 Q175 74 200 90 T250 88" fill="none" stroke="#d97706" stroke-width="6" stroke-linecap="round"/>'
+            '<path d="M158 102 Q184 86 210 98 T244 96" fill="none" stroke="#f59e0b" stroke-width="5" stroke-linecap="round"/>'
+            '<line x1="215" y1="36" x2="275" y2="70" stroke="#78350f" stroke-width="5" stroke-linecap="round"/>'
+            '<line x1="208" y1="48" x2="270" y2="78" stroke="#78350f" stroke-width="5" stroke-linecap="round"/>'
+        )
     elif dish_kind == "steak":
-        art = f"""
-        <ellipse cx="200" cy="100" rx="82" ry="50" fill="#ffffff" stroke="#cbd5e1" stroke-width="4"/>
-        <ellipse cx="186" cy="96" rx="48" ry="28" fill="{accent}"/>
-        <line x1="164" y1="84" x2="180" y2="110" stroke="#450a0a" stroke-width="4" stroke-linecap="round"/>
-        <line x1="184" y1="80" x2="200" y2="108" stroke="#450a0a" stroke-width="4" stroke-linecap="round"/>
-        <circle cx="244" cy="108" r="14" fill="#f59e0b"/>
-        <circle cx="238" cy="82" r="11" fill="#16a34a"/>
-        """
-    elif dish_kind == "flatbread":
-        art = f"""
-        <ellipse cx="186" cy="102" rx="62" ry="42" fill="#f59e0b" stroke="#b45309" stroke-width="4"/>
-        <ellipse cx="186" cy="102" rx="44" ry="26" fill="#fde68a" opacity="0.65"/>
-        <circle cx="256" cy="82" r="24" fill="#ffffff" stroke="#cbd5e1" stroke-width="3"/>
-        <circle cx="256" cy="82" r="18" fill="#c2410c"/>
-        """
-    else:  # rice plate
-        art = f"""
-        <ellipse cx="200" cy="102" rx="80" ry="52" fill="#ffffff" stroke="#cbd5e1" stroke-width="4"/>
-        <ellipse cx="186" cy="98" rx="42" ry="30" fill="#f8fafc" stroke="#e2e8f0" stroke-width="3"/>
-        <ellipse cx="236" cy="106" rx="22" ry="15" fill="{accent}"/>
-        <circle cx="222" cy="78" r="12" fill="#22c55e"/>
-        <circle cx="152" cy="116" r="10" fill="#f59e0b"/>
-        """
+        art = (
+            '<ellipse cx="200" cy="100" rx="82" ry="50" fill="#ffffff" stroke="#cbd5e1" stroke-width="4"/>'
+            f'<ellipse cx="186" cy="96" rx="48" ry="28" fill="{accent}"/>'
+            '<line x1="164" y1="84" x2="180" y2="110" stroke="#450a0a" stroke-width="4" stroke-linecap="round"/>'
+            '<line x1="184" y1="80" x2="200" y2="108" stroke="#450a0a" stroke-width="4" stroke-linecap="round"/>'
+            '<circle cx="244" cy="108" r="14" fill="#f59e0b"/>'
+            '<circle cx="238" cy="82" r="11" fill="#16a34a"/>'
+        )
+    else:
+        art = (
+            '<ellipse cx="200" cy="102" rx="80" ry="52" fill="#ffffff" stroke="#cbd5e1" stroke-width="4"/>'
+            '<ellipse cx="186" cy="98" rx="42" ry="30" fill="#f8fafc" stroke="#e2e8f0" stroke-width="3"/>'
+            f'<ellipse cx="236" cy="106" rx="22" ry="15" fill="{accent}"/>'
+            '<circle cx="222" cy="78" r="12" fill="#22c55e"/>'
+            '<circle cx="152" cy="116" r="10" fill="#f59e0b"/>'
+        )
 
-    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200">
-        <defs>
-            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="{bg}"/>
-                <stop offset="100%" stop-color="#f1f5f9"/>
-            </linearGradient>
-        </defs>
-        <rect width="400" height="200" fill="url(#g)"/>
-        <circle cx="345" cy="35" r="56" fill="{accent}" opacity="0.08"/>
-        <circle cx="48" cy="175" r="64" fill="{accent}" opacity="0.07"/>
-        {art}
-    </svg>"""
+    svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200">'
+        '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
+        f'<stop offset="0%" stop-color="{bg}"/><stop offset="100%" stop-color="#f1f5f9"/>'
+        '</linearGradient></defs>'
+        '<rect width="400" height="200" fill="url(#g)"/>'
+        f'<circle cx="345" cy="35" r="56" fill="{accent}" opacity="0.08"/>'
+        f'<circle cx="48" cy="175" r="64" fill="{accent}" opacity="0.07"/>'
+        f'{art}</svg>'
+    )
     encoded = base64.b64encode(svg.encode("utf-8")).decode("ascii")
     return f"data:image/svg+xml;base64,{encoded}"
 
 
 @st.cache_data(show_spinner=False)
+def _encode_image_file(path_str, modified_ns):
+    path = Path(path_str)
+    mime = mimetypes.guess_type(path.name)[0] or "image/jpeg"
+    raw = base64.b64encode(path.read_bytes()).decode("ascii")
+    return f"data:{mime};base64,{raw}"
+
+
 def get_food_image_uri(food_name):
-    """Load real photo from food_images/<slug>.(jpg|jpeg|png|webp) if present, else fallback SVG."""
+    """Auto-load real photo from food_images/<slug>.(jpg|jpeg|png|webp); updates instantly when added."""
     meta = FOOD_CATALOG.get(food_name, {})
     slug = meta.get("slug", food_name.lower().replace(" ", "_"))
     for ext in (".jpg", ".jpeg", ".png", ".webp"):
         candidate = FOOD_IMAGE_DIR / f"{slug}{ext}"
         if candidate.is_file():
-            mime = mimetypes.guess_type(candidate.name)[0] or "image/jpeg"
-            raw = base64.b64encode(candidate.read_bytes()).decode("ascii")
-            return f"data:{mime};base64,{raw}"
+            return _encode_image_file(str(candidate), candidate.stat().st_mtime_ns)
     bg, accent, kind = meta.get("style", ("#f3f7f7", "#08786d", "rice"))
-    return fallback_food_svg_uri(food_name, bg, accent, kind)
+    return fallback_food_svg_uri(bg, accent, kind)
 
 
 def model_available(model):
@@ -686,20 +669,15 @@ def section_heading(container, title, aside=""):
 def route_strip(container, pickup, destination, extra=""):
     extra_html = f'<div class="route-extra">{escape(extra)}</div>' if extra else ""
     container.markdown(
-        f"""
-        <div class="route-line">
-            <div class="route-end"><span class="route-pin" aria-hidden="true"></span>
-                <div><span class="route-label">Pickup</span>
-                    <strong class="route-value">{escape(pickup)}</strong></div>
-            </div>
-            <div class="route-arrow" aria-hidden="true">→</div>
-            <div class="route-end"><span class="route-pin drop" aria-hidden="true"></span>
-                <div><span class="route-label">Destination</span>
-                    <strong class="route-value">{escape(destination)}</strong></div>
-            </div>
-            {extra_html}
-        </div>
-        """,
+        f'<div class="route-line">'
+        f'<div class="route-end"><span class="route-pin" aria-hidden="true"></span>'
+        f'<div><span class="route-label">Pickup</span>'
+        f'<strong class="route-value">{escape(pickup)}</strong></div></div>'
+        f'<div class="route-arrow" aria-hidden="true">→</div>'
+        f'<div class="route-end"><span class="route-pin drop" aria-hidden="true"></span>'
+        f'<div><span class="route-label">Destination</span>'
+        f'<strong class="route-value">{escape(destination)}</strong></div></div>'
+        f'{extra_html}</div>',
         unsafe_allow_html=True,
     )
 
@@ -716,20 +694,15 @@ def render_battery(container, remaining, capacity, heading="Robot battery"):
         status, tone, color = ("Fully charged" if remaining == capacity else "Available"), "", "#08786d"
 
     container.markdown(
-        f"""
-        <div class="battery-card">
-            <div class="battery-heading"><span>{escape(heading)}</span>
-                <span class="battery-status {tone}">{status}</span>
-            </div>
-            <div class="battery-reading">
-                <strong>{remaining} / {capacity} units</strong><small>{percent:.0f}%</small>
-            </div>
-            <div class="battery-track" role="progressbar" aria-label="{escape(heading)}"
-                 aria-valuemin="0" aria-valuemax="{capacity}" aria-valuenow="{remaining}">
-                <div class="battery-fill" style="width:{percent:.2f}%;background:{color}"></div>
-            </div>
-        </div>
-        """,
+        f'<div class="battery-card">'
+        f'<div class="battery-heading"><span>{escape(heading)}</span>'
+        f'<span class="battery-status {tone}">{status}</span></div>'
+        f'<div class="battery-reading"><strong>{remaining} / {capacity} units</strong>'
+        f'<small>{percent:.0f}%</small></div>'
+        f'<div class="battery-track" role="progressbar" aria-label="{escape(heading)}" '
+        f'aria-valuemin="0" aria-valuemax="{capacity}" aria-valuenow="{remaining}">'
+        f'<div class="battery-fill" style="width:{percent:.2f}%;background:{color}"></div>'
+        f'</div></div>',
         unsafe_allow_html=True,
     )
 
@@ -803,15 +776,12 @@ def robot_icon():
 def red_pin_icon():
     """Red map destination pin matching the red pin in the route selector."""
     icon = DrawingArea(28, 36, 0, 0)
-    # Outer border silhouette
     icon.add_artist(Polygon([(4.8, 16.5), (23.2, 16.5), (14, 1.5)],
                             fc="#991b1b", ec="#991b1b", lw=1.2))
     icon.add_artist(Circle((14, 21.5), 10.6, fc="#991b1b", ec="white", lw=1.1))
-    # Smooth inner red fill
     icon.add_artist(Polygon([(5.8, 16.8), (22.2, 16.8), (14, 3.0)],
                             fc="#dc2626", ec="none"))
     icon.add_artist(Circle((14, 21.5), 9.4, fc="#dc2626", ec="none"))
-    # White center dot
     icon.add_artist(Circle((14, 21.5), 4.0, fc="white", ec="none"))
     return icon
 
@@ -925,11 +895,11 @@ def draw_map(env, start, target, path, robot_xy, pedestrians=(), cars=(), show_r
 
     ax.scatter(*zip(*coords.values()), s=12, c="#50666e", zorder=3)
 
-    # Pickup blue halo + core (matches top blue dot)
+    # Pickup blue halo + core
     ax.scatter(*coords[start], c="#2563eb", s=420, alpha=0.22, edgecolors="none", zorder=4)
     ax.scatter(*coords[start], c="#2563eb", s=125, edgecolors="white", linewidths=1.8, zorder=4.5)
 
-    # Destination red halo + core (matches red pin)
+    # Destination red halo + core
     ax.scatter(*coords[target], c="#dc2626", s=440, alpha=0.22, edgecolors="none", zorder=4)
     ax.scatter(*coords[target], c="#dc2626", s=125, edgecolors="white", linewidths=1.8, zorder=4.5)
 
@@ -943,7 +913,6 @@ def draw_map(env, start, target, path, robot_xy, pedestrians=(), cars=(), show_r
         if icon is None:
             continue
         dx, dy = offsets.get(node, (4, 15))
-        # Hide generic building icon on active pickup/target so robot & red pin stay crisp
         if node not in (start, target):
             place_icon(ax, icon, xy, (dx, dy), 5)
         if "bus stop" in name.lower():
@@ -969,7 +938,6 @@ def draw_map(env, start, target, path, robot_xy, pedestrians=(), cars=(), show_r
         )
         label.set_path_effects(label_outline)
 
-    # Active Robot marker at Pickup & Red Pin marker at Destination
     if show_robot:
         place_icon(ax, robot_icon(), robot_xy, (0, 18), 9)
     place_icon(ax, red_pin_icon(), coords[target], (0, 17), 9.5)
@@ -1438,13 +1406,13 @@ env = make_env()
 has_tracking = (compare_mission is not None) if mode == "compare" else (mission is not None)
 has_summary = (compare_results is not None) if mode == "compare" else (result is not None)
 
-st.markdown("""
-<div class="app-brand">
-    <div class="brand-mark" aria-hidden="true">↗</div>
-    <div><div class="brand-main">Campus Delivery</div>
-        <div class="brand-campus">TAR UMT</div></div>
-</div>
-""", unsafe_allow_html=True)
+st.markdown(
+    '<div class="app-brand">'
+    '<div class="brand-mark" aria-hidden="true">↗</div>'
+    '<div><div class="brand-main">Campus Delivery</div>'
+    '<div class="brand-campus">TAR UMT</div></div></div>',
+    unsafe_allow_html=True,
+)
 
 for column, (label, name, disabled) in zip(st.columns(3), (
     ("Order", "order", False),
@@ -1471,7 +1439,6 @@ if page == "order":
     with st.container(border=True, key="route_selector_card"):
         section_heading(st, "Delivery route", "Select pickup canteen and drop-off point")
 
-        # Row 1: Blue concentric dot + Pickup restaurant
         icon_col, input_col = st.columns([0.055, 0.945], vertical_alignment="center")
         with icon_col:
             st.markdown(
@@ -1489,7 +1456,6 @@ if page == "order":
                 key="order_pickup_select",
             )
 
-        # Connector row: three vertical dots + horizontal divider
         dot_col, div_col = st.columns([0.055, 0.945], vertical_alignment="center")
         with dot_col:
             st.markdown(
@@ -1499,19 +1465,14 @@ if page == "order":
         with div_col:
             st.markdown('<div class="route-divider-line"></div>', unsafe_allow_html=True)
 
-        # Row 2: Red destination pin + Target destination
         icon_col2, input_col2 = st.columns([0.055, 0.945], vertical_alignment="center")
         with icon_col2:
             st.markdown(
-                """
-                <div class="route-icon-cell" style="margin-top:16px;">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <path d="M12 2C7.86 2 4.5 5.36 4.5 9.5C4.5 14.78 12 22 12 22C12 22 19.5 14.78 19.5 9.5C19.5 5.36 16.14 2 12 2Z"
-                              stroke="#dc2626" stroke-width="2.1" fill="#fee2e2"/>
-                        <circle cx="12" cy="9.5" r="2.6" fill="#dc2626"/>
-                    </svg>
-                </div>
-                """,
+                '<div class="route-icon-cell" style="margin-top:16px;">'
+                '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">'
+                '<path d="M12 2C7.86 2 4.5 5.36 4.5 9.5C4.5 14.78 12 22 12 22C12 22 19.5 14.78 19.5 9.5C19.5 5.36 16.14 2 12 2Z" '
+                'stroke="#dc2626" stroke-width="2.1" fill="#fee2e2"/>'
+                '<circle cx="12" cy="9.5" r="2.6" fill="#dc2626"/></svg></div>',
                 unsafe_allow_html=True,
             )
         with input_col2:
@@ -1533,7 +1494,7 @@ if page == "order":
         )
         show_map(st, env, start, target, [start], env.node_coords[start], show_robot=True)
 
-    # 3. RESTAURANT MENU CARDS (3 dishes with image + price)
+    # 3. RESTAURANT MENU CARDS (Click card directly to select — photo, name, price, short details)
     canteen_menu = env.food_menus[start]
     if st.session_state.get("selected_food") not in canteen_menu:
         st.session_state.selected_food = canteen_menu[0]
@@ -1543,44 +1504,43 @@ if page == "order":
         section_heading(
             st,
             f"{env.node_names[start]} Menu",
-            f"Choose 1 item ({len(canteen_menu)} dishes available)",
+            "Click a dish card to select",
         )
         menu_cols = st.columns(3, gap="medium")
-        for col, item_name in zip(menu_cols, canteen_menu):
-            item_info = FOOD_CATALOG.get(item_name, {"price": 7.00, "tag": "Campus Meal", "desc": "Freshly prepared campus meal."})
+        for idx, (col, item_name) in enumerate(zip(menu_cols, canteen_menu)):
+            item_info = FOOD_CATALOG.get(
+                item_name,
+                {"price": 7.00, "desc": "Freshly prepared campus meal."},
+            )
             is_selected = (food == item_name)
             img_uri = get_food_image_uri(item_name)
             selected_cls = "selected" if is_selected else ""
-            selected_pill = '<span class="menu-selected-pill">Selected</span>' if is_selected else ""
+
+            card_html = (
+                f'<div class="menu-card {selected_cls}">'
+                f'<div class="menu-thumb-wrap">'
+                f'<img src="{img_uri}" alt="{escape(item_name)}"/>'
+                f'</div>'
+                f'<div class="menu-body">'
+                f'<div class="menu-title-row">'
+                f'<span class="menu-name">{escape(item_name)}</span>'
+                f'<span class="menu-price">RM {item_info["price"]:.2f}</span>'
+                f'</div>'
+                f'<div class="menu-desc">{escape(item_info["desc"])}</div>'
+                f'</div>'
+                f'</div>'
+            )
 
             with col:
-                st.markdown(
-                    f"""
-                    <div class="menu-card {selected_cls}">
-                        <div class="menu-thumb-wrap">
-                            <img src="{img_uri}" alt="{escape(item_name)}"/>
-                            <span class="menu-badge">{escape(item_info["tag"])}</span>
-                            {selected_pill}
-                        </div>
-                        <div class="menu-body">
-                            <div class="menu-title-row">
-                                <span class="menu-name">{escape(item_name)}</span>
-                                <span class="menu-price">RM {item_info["price"]:.2f}</span>
-                            </div>
-                            <div class="menu-desc">{escape(item_info["desc"])}</div>
-                        </div>
-                    </div>
-                    """,
-                    unsafe_allow_html=True,
-                )
-                st.button(
-                    "Selected" if is_selected else "Select item",
-                    key=f"pick_food_{start}_{item_name}",
-                    type="primary" if is_selected else "secondary",
-                    on_click=select_food_item,
-                    args=(item_name,),
-                    use_container_width=True,
-                )
+                with st.container(key=f"food_slot_{idx}"):
+                    st.markdown(card_html, unsafe_allow_html=True)
+                    st.button(
+                        f"Select {item_name}",
+                        key=f"pick_food_{start}_{idx}",
+                        on_click=select_food_item,
+                        args=(item_name,),
+                        use_container_width=True,
+                    )
 
     # 4. SIMULATION SETTINGS & FULL-WIDTH DISPATCH
     food_price = FOOD_CATALOG.get(food, {}).get("price", 7.00)
@@ -1588,15 +1548,11 @@ if page == "order":
         section_heading(st, "Simulation & dispatch settings", "Configure RL agent and campus conditions")
 
         st.markdown(
-            f"""
-            <div class="order-checkout-bar">
-                <div>
-                    <div class="checkout-item-label">Order Summary</div>
-                    <div class="checkout-item-val">{escape(food)} &nbsp;·&nbsp; {escape(env.node_names[start])} → {escape(env.node_names[target])}</div>
-                </div>
-                <div class="checkout-price">RM {food_price:.2f}</div>
-            </div>
-            """,
+            f'<div class="order-checkout-bar">'
+            f'<div><div class="checkout-item-label">Order Summary</div>'
+            f'<div class="checkout-item-val">{escape(food)} &nbsp;·&nbsp; '
+            f'{escape(env.node_names[start])} → {escape(env.node_names[target])}</div></div>'
+            f'<div class="checkout-price">RM {food_price:.2f}</div></div>',
             unsafe_allow_html=True,
         )
 

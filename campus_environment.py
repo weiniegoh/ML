@@ -8,10 +8,8 @@ import heapq
 class CampusDeliveryEnv(gym.Env):
     metadata = {"render_modes": []}
 
-    def __init__(self, max_steps=80, obstacle_mode="routes", contact_mode="retreat",
-                 allow_wait=True, stay_prob=0.2, retreat_penalty=-3,
-                 allow_sidestep=True, sidestep_penalty=-2, sidestep_fail_prob=0.15,
-                 battery_capacity=25):
+    def __init__(self, max_steps=80, obstacle_mode="random", contact_mode="retreat",
+                 allow_wait=True, stay_prob=0.2, retreat_penalty=-3):
         super().__init__()
         if obstacle_mode not in ("random", "mixed", "routes"):
             raise ValueError("obstacle_mode must be 'random', 'mixed' or 'routes'.")
@@ -25,39 +23,16 @@ class CampusDeliveryEnv(gym.Env):
             raise ValueError("retreat_penalty must be numeric.")
         if not isinstance(allow_wait, bool):
             raise ValueError("allow_wait must be True or False.")
-        if not isinstance(allow_sidestep, bool):
-            raise ValueError("allow_sidestep must be True or False.")
 
-        if (
-            isinstance(sidestep_fail_prob, bool)
-            or not isinstance(sidestep_fail_prob, (int, float, np.integer, np.floating))
-            or not 0 <= sidestep_fail_prob <= 1
-        ):
-            raise ValueError("sidestep_fail_prob must be between 0 and 1.")
-
-        if (
-            isinstance(battery_capacity, bool)
-            or not isinstance(battery_capacity, (int, np.integer))
-            or battery_capacity <= 0
-        ):
-            raise ValueError("battery_capacity must be a positive integer.")
-
-        self.battery_capacity = int(battery_capacity)
-        self.battery_remaining = self.battery_capacity
         self.max_steps = max_steps
         self.obstacle_mode = obstacle_mode
         self.contact_mode = contact_mode
         self.allow_wait = allow_wait
         self.stay_prob = float(stay_prob)
         self.retreat_penalty = retreat_penalty
-        self.allow_sidestep = allow_sidestep
-        self.sidestep_penalty = sidestep_penalty
-        self.sidestep_fail_prob = float(sidestep_fail_prob)
-        self._side_rng = np.random.default_rng(0)
 
         self.steps = 0
         self._episode_over = False
-        self.wait_streak = 0
         self.all_nodes = list(range(36))
         self.node_names = {
             0: "Red Bricks", 1: "DK4", 2: "Rimba", 3: "Block C", 4: "Yum Yum",
@@ -97,13 +72,13 @@ class CampusDeliveryEnv(gym.Env):
         assert set(self.graph.keys()) == set(self.all_nodes)
 
         self.start_locations = [0, 4, 16, 22, 30]
-        self.target_destinations = [5, 9, 2, 19, 21]
+        self.target_destinations = [5, 9, 2]
         self.food_menus = {
-            0: ["Nasi Lemak", "Roti Canai", "Teh Tarik"],
+            0: ["Zhajiangmian", "Nasi Lemak", "Claypot Rice"],
             4: ["Chicken Rice", "Wantan Mee", "Mixed Rice"],
-            16: ["Club Sandwich", "Burger & Fries", "Iced Lemon Tea"],
-            22: ["Japanese Bento", "Onigiri", "Oden"],
-            30: ["Western Chicken Chop", "Fried Kuey Teow", "Iced Coffee"]
+            16: ["Thai Fried Rice", "Chicken Chop Rice", "Curry Chicken Wantan Mee"],
+            22: ["Fish and Chips", "Nasi Lemak Ayam Rendang", "Carbonara"],
+            30: ["Fried Kuey Teow", "Mixed Rice", "Prawn Noodles"]
         }
         self.uncovered_paths = {
             frozenset({1, 10}), frozenset({10, 11}), frozenset({27, 5}),
@@ -137,16 +112,14 @@ class CampusDeliveryEnv(gym.Env):
             frozenset({1, 10}): -2, frozenset({7, 8}): -2,
             frozenset({14, 15}): -2, frozenset({30, 35}): -2
         }
-        self.action_space = spaces.Discrete(38)
+        self.action_space = spaces.Discrete(37)
         self.observation_mode = "tabular"
         self.observation_space = spaces.Tuple((
             spaces.Discrete(36),  # Current location
             spaces.Discrete(36),  # Destination
             spaces.Discrete(2),   # Weather
             spaces.Discrete(3),   # Time of day
-            spaces.Discrete(3),   # Traffic
-            spaces.Discrete(6),   # Wait streak (0 to 5+)
-            spaces.Discrete(self.battery_capacity + 1)  # Battery remaining
+            spaces.Discrete(3)    # Traffic
         ))
         self.current_location = None
         self.target_destination = None
@@ -154,7 +127,6 @@ class CampusDeliveryEnv(gym.Env):
         self.current_time_of_day = None
         self.current_traffic = None
         self.selected_food = None
-        self.wait_streak = 0
 
     # ------------------------------------------------------------
     # Helpers
@@ -164,7 +136,7 @@ class CampusDeliveryEnv(gym.Env):
         return seq[int(self.np_random.integers(len(seq)))]
 
     def valid_actions(self, location=None):
-        """Action masking: only allow physically connected roads (+ Wait + Sidestep)."""
+        """Action masking: only allow physically connected roads (+ Wait)."""
         loc = self.current_location if location is None else location
 
         if loc is None or loc not in self.graph:
@@ -173,26 +145,8 @@ class CampusDeliveryEnv(gym.Env):
         actions = list(self.graph[loc])
         if self.allow_wait:
             actions.append(36)
-        if self.allow_sidestep and self.current_traffic == 0:
-            actions.append(37)
 
         return actions
-
-    def planned_next_node(self):
-        dist = {n: float("inf") for n in self.all_nodes}
-        dist[self.target_destination] = 0
-        pq = [(0, self.target_destination)]
-        while pq:
-            d, u = heapq.heappop(pq)
-            if d > dist[u]:
-                continue
-            for v in self.graph[u]:
-                nd = d + self.edge_cost(v, u)
-                if nd < dist[v]:
-                    dist[v] = nd
-                    heapq.heappush(pq, (nd, v))
-        loc = self.current_location
-        return min(self.graph[loc], key=lambda n: self.edge_cost(loc, n) + dist[n])
 
     def obstacle_counts(self):
         """Return the number of pedestrians and cars for each time period."""
@@ -299,9 +253,7 @@ class CampusDeliveryEnv(gym.Env):
                 spaces.Discrete(36),
                 spaces.Discrete(2),
                 spaces.Discrete(3),
-                spaces.Discrete(3),
-                spaces.Discrete(6),
-                spaces.Discrete(self.battery_capacity + 1)
+                spaces.Discrete(3)
             ))
         else:
             # 3 pedestrian slots + 2 car slots; value 36 denotes an inactive slot
@@ -314,8 +266,7 @@ class CampusDeliveryEnv(gym.Env):
                 spaces.Discrete(37),
                 spaces.Discrete(37),
                 spaces.Discrete(37),
-                spaces.Discrete(37),
-                spaces.Discrete(self.battery_capacity + 1)
+                spaces.Discrete(37)
             ))
 
     def _get_tabular_obs(self):
@@ -340,9 +291,7 @@ class CampusDeliveryEnv(gym.Env):
             int(self.target_destination),
             int(self.current_weather),
             int(self.current_time_of_day),
-            int(traffic),
-            int(self.wait_streak),
-            self.battery_remaining
+            int(traffic)
         )
 
     def _get_full_obs(self):
@@ -359,8 +308,7 @@ class CampusDeliveryEnv(gym.Env):
             int(ped_positions[1]),
             int(ped_positions[2]),
             int(car_positions[0]),
-            int(car_positions[1]),
-            self.battery_remaining
+            int(car_positions[1])
         )
 
     def _get_obs(self):
@@ -383,9 +331,7 @@ class CampusDeliveryEnv(gym.Env):
             "traffic_str": traffic_map[self.current_traffic],
             "time_of_day_str": ["Day", "Evening", "Night"][self.current_time_of_day],
             "outcome": outcome,
-            "rain_violation": rain_violation,
-            "battery_remaining": self.battery_remaining,
-            "battery_capacity": self.battery_capacity
+            "rain_violation": rain_violation
         }
 
     # ------------------------------------------------------------
@@ -665,14 +611,14 @@ class CampusDeliveryEnv(gym.Env):
     # ------------------------------------------------------------
 
     def reset(self, seed=None, options=None):
-        """Reset an order, optionally choosing its conditions and initial battery."""
+        """Optional customer order: {'start', 'target', 'food', 'weather', 'time_of_day'}."""
         super().reset(seed=seed)
 
         options = {} if options is None else options
         if not isinstance(options, dict):
             raise TypeError("Options must be a dictionary.")
         unknown = set(options) - {
-            "start", "target", "food", "weather", "time_of_day", "battery"
+            "start", "target", "food", "weather", "time_of_day"
         }
         if unknown:
             raise ValueError(f"Unknown reset options: {unknown}")
@@ -689,15 +635,6 @@ class CampusDeliveryEnv(gym.Env):
             if value not in (0, 1, 2):
                 raise ValueError("Time of day must be 0 (Day), 1 (Evening) or 2 (Night).")
 
-        initial_battery = options.get("battery", self.battery_capacity)
-        if (
-            isinstance(initial_battery, bool)
-            or not isinstance(initial_battery, (int, np.integer))
-            or not 1 <= initial_battery <= self.battery_capacity
-        ):
-            raise ValueError(f"Starting battery must be between 1 and {self.battery_capacity}.")
-
-        self.battery_remaining = int(initial_battery)
         self.steps = 0
         self._episode_over = False
 
@@ -801,9 +738,6 @@ class CampusDeliveryEnv(gym.Env):
         self._reset_route_state()
 
         # Update traffic and return the initial observation
-        self.wait_streak = 0
-        self._side_rng = np.random.default_rng(int(self.np_random.integers(2**31 - 1)))
-
         self.current_traffic = self._get_tabular_obs()[4]
 
         state = self._get_obs()
@@ -825,15 +759,12 @@ class CampusDeliveryEnv(gym.Env):
 
         action = int(action)
         reward = 0
-        energy_used = 0
         terminated = False
         truncated = False
         outcome = "move"
         rain_violation = False
         blocked_node = None
         retreated = False
-        sidestepped = False
-        sidestep_failed = False
         contact = None  # obstacle standing on the node the robot moves into
 
         self.steps += 1
@@ -846,35 +777,8 @@ class CampusDeliveryEnv(gym.Env):
 
         # Robot action
         if action == 36 and self.allow_wait:
-            self.wait_streak = min(self.wait_streak + 1, 5)
-            reward = -2 * self.wait_streak
+            reward = -2
             outcome = "wait"
-
-        elif action == 37 and self.allow_sidestep and prev_traffic == 0:
-            reward = self.sidestep_penalty
-            energy_used = 1
-
-            if self._side_rng.random() < self.sidestep_fail_prob:
-                sidestep_failed = True
-                outcome = "sidestep_failed"
-            else:
-                n = self.planned_next_node()
-                edge = frozenset({self.current_location, n})
-                energy_used = 2 if edge in self.longer_paths else 1
-                reward += self.longer_paths.get(edge, -1) + self.visibility_penalty()
-
-                if self.current_weather == 1 and edge in self.uncovered_paths:
-                    reward -= 40
-                    rain_violation = True
-
-                if energy_used <= self.battery_remaining:
-                    self.current_location = n
-                    sidestepped = True
-                    outcome = "sidestep"
-                else:
-                    rain_violation = False
-                    reward = self.sidestep_penalty
-                    outcome = "insufficient_battery"
 
         elif action not in self.valid_actions():
             reward = -5
@@ -887,14 +791,13 @@ class CampusDeliveryEnv(gym.Env):
             blocked_node = action
 
         else:
-            # Record contact before obstacles move. Car contact takes priority.
-            if action in self.car_positions:
-                contact = "car"
-            elif action in self.pedestrian_positions:
+            # Record contact BEFORE obstacles move
+            if action in self.pedestrian_positions:
                 contact = "ped"
+            elif action in self.car_positions:
+                contact = "car"
 
             path_edge = frozenset({self.current_location, action})
-            energy_used = 2 if path_edge in self.longer_paths else 1
 
             # Normal route movement reward
             reward += self.longer_paths.get(path_edge, -1)
@@ -907,19 +810,20 @@ class CampusDeliveryEnv(gym.Env):
             # Reduced visibility penalty
             reward += self.visibility_penalty()
 
-            if energy_used <= self.battery_remaining:
-                self.current_location = action
-            else:
-                contact = None
-                rain_violation = False
-                reward = 0
-                outcome = "insufficient_battery"
+            self.current_location = action
+
+        # Delivery completes immediately upon safely entering an unoccupied destination
+        if outcome == "move" and contact is None and self.current_location == self.target_destination:
+            reward += 100
+            terminated = True
+            outcome = "goal"
 
         # Obstacles move
         self._move_obstacles()
 
-        # Check contact during movement before handling stationary outcomes.
-        if outcome not in ("wait", "retreat"):
+        # Collisions only happen if delivery is still ongoing and the robot did NOT
+        # safely pull over via WAIT (36) or defensive RETREAT
+        if not terminated and outcome not in ("wait", "retreat"):
             hit_ped = (self.current_location in self.pedestrian_positions) or (contact == "ped")
             hit_car = (self.current_location in self.car_positions) or (contact == "car")
 
@@ -939,12 +843,12 @@ class CampusDeliveryEnv(gym.Env):
                 # If sensor was CLEAR (0) before moving, an obstacle 2 hops away stepped
                 # into the same node simultaneously -> trigger safe emergency retreat (-3)
                 if prev_traffic == 0 and self.contact_mode == "retreat":
-                    blocked_node = self.current_location
                     self.current_location = previous_location
                     reward = self.retreat_penalty
-                    rain_violation = False
                     outcome = "retreat"
                     retreated = True
+                    blocked_node = action
+                    rain_violation = False
                 elif hit_car:
                     reward -= 50
                     terminated = True
@@ -953,38 +857,6 @@ class CampusDeliveryEnv(gym.Env):
                     reward -= 25
                     terminated = True
                     outcome = "ped_collision"
-
-        # An obstacle can enter the occupied junction during a wait or retreat.
-        if outcome in ("retreat", "wait"):
-            if self.current_location in self.car_positions:
-                reward -= 50
-                terminated = True
-                outcome = "car_collision"
-            elif self.current_location in self.pedestrian_positions:
-                reward -= 25
-                terminated = True
-                outcome = "ped_collision"
-
-        # Charge for movement attempts, including emergency retreats.
-        self.battery_remaining = max(0, self.battery_remaining - energy_used)
-
-        # A safe delivery can use the final battery unit.
-        if (
-            not terminated
-            and outcome in ("move", "sidestep")
-            and self.current_location == self.target_destination
-        ):
-            reward += 100
-            terminated = True
-            outcome = "goal"
-
-        if not terminated and self.battery_remaining == 0:
-            reward -= 20
-            terminated = True
-            outcome = "battery_depleted"
-
-        if outcome != "wait":
-            self.wait_streak = 0
 
         self.current_traffic = self._get_tabular_obs()[4]
 
@@ -999,8 +871,6 @@ class CampusDeliveryEnv(gym.Env):
         info["previous_location"] = previous_location
         info["current_location"] = self.current_location
         info["robot_moved"] = self.current_location != previous_location
-        info["sidestepped"] = sidestepped
-        info["sidestep_failed"] = sidestep_failed
 
         return self._get_obs(), reward, terminated, truncated, info
 
@@ -1014,25 +884,20 @@ NUM_TEST_EPISODES = 1000
 
 
 def evaluate_agent(env, table=None, num_episodes=NUM_TEST_EPISODES, base_seed=TEST_SEED):
-    """Evaluate a tabular policy or a random valid-action baseline.
-
-    The policy table uses the environment's tabular shape, including the
-    battery axis, followed by the action dimension.
-    """
+    """Evaluate a Q-table (shape (36, 36, 2, 3, 3, 37)) or, if table=None, a random
+    valid-action baseline. The same seeds give every agent the same orders,
+    weather and obstacle movement."""
     if num_episodes <= 0:
         raise ValueError("num_episodes must be greater than zero.")
     if table is not None:
         env.set_observation_mode("tabular")
         table = np.asarray(table)
-        expected_shape = tuple(int(space.n) for space in env.observation_space.spaces) + (
-            int(env.action_space.n),
-        )
-        if table.shape != expected_shape:
-            raise ValueError(f"Policy table must have shape {expected_shape}, got {table.shape}.")
+        if table.shape != (36, 36, 2, 3, 3, 37):
+            raise ValueError(f"Q-table must have shape (36, 36, 2, 3, 3, 37), got {table.shape}.")
 
     rng = random.Random(base_seed)
-    success = ped_crashes = car_crashes = timeouts = battery_failures = 0
-    rainy_episodes = rain_compliant = covered_deliveries = retreats = 0
+    success = ped_crashes = car_crashes = timeouts = 0
+    rainy_episodes = rain_compliant = retreats = 0
     total_rewards, steps_for_success = [], []
 
     for ep in range(num_episodes):
@@ -1064,14 +929,10 @@ def evaluate_agent(env, table=None, num_episodes=NUM_TEST_EPISODES, base_seed=TE
             ped_crashes += 1
         elif info["outcome"] == "car_collision":
             car_crashes += 1
-        elif info["outcome"] == "battery_depleted":
-            battery_failures += 1
         elif truncated:
             timeouts += 1
         if is_rainy and not rain_violation:
             rain_compliant += 1
-            if info["outcome"] == "goal":
-                covered_deliveries += 1
         total_rewards.append(ep_reward)
 
     return {
@@ -1080,29 +941,23 @@ def evaluate_agent(env, table=None, num_episodes=NUM_TEST_EPISODES, base_seed=TE
         "Pedestrian Crashes": ped_crashes,
         "Car Crashes": car_crashes,
         "Timeouts": timeouts,
-        "Battery Failures": battery_failures,
-        "Battery Failure Rate (%)": 100 * battery_failures / num_episodes,
         "Retreats per Episode": retreats / num_episodes,
         "Rain Roof Compliance (%)": (rain_compliant / rainy_episodes * 100) if rainy_episodes else None,
-        "Covered Delivery Success (%)": (100 * covered_deliveries / rainy_episodes if rainy_episodes else None),
         "Avg Reward": float(np.mean(total_rewards)),
         "Avg Delivery Steps": float(np.mean(steps_for_success)) if steps_for_success else None,
     }
 
 
-# Use the same settings for training, evaluation, and the demo.
-OBSTACLE_MODE = "routes"
-CONTACT_MODE = "retreat"
+if __name__ == "__main__":
+    env = CampusDeliveryEnv()
+    state, info = env.reset(seed=42)
 
-
-def make_env():
-    env = CampusDeliveryEnv(
-        max_steps=80,
-        obstacle_mode=OBSTACLE_MODE,
-        contact_mode=CONTACT_MODE,
-        allow_sidestep=False,
-        battery_capacity=25,
-    )
-    env.set_observation_mode("tabular")
-    env.action_space.seed(42)
-    return env
+    print("Starting Restaurant:", info["location_str"])
+    print("Destination:", info["target_str"])
+    print("Selected Food:", info["food_item"])
+    print("Weather:", info["weather_str"])
+    print("Time of Day:", info["time_of_day_str"])
+    print("Traffic:", info["traffic_str"])
+    print("Initial State:", state)
+    print("Valid Actions:", env.valid_actions())
+    print("Obstacles:", env.pedestrian_positions, env.car_positions)
