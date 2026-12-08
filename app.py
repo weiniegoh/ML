@@ -268,12 +268,12 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
     opacity:.92;
 }
 .brand-logo-pill img {
-    height:38px;
-    width:auto;
-    max-width:210px;
-    object-fit:contain;
-    display:block;
-    mix-blend-mode:multiply;
+    height: 56px;
+    width: auto;
+    max-width: 320px;
+    object-fit: contain;
+    display: block;
+    mix-blend-mode: multiply;
 }
 .brand-logo-fallback {
     font-size:.8rem;
@@ -541,7 +541,7 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
     .hero p {font-size:.85rem;}
     .route-line {gap:.55rem;}
     .brand-logo-pill {padding:.28rem .58rem;}
-    .brand-logo-pill img {height:24px;max-width:130px;}
+    .brand-logo-pill img {height:36px;max-width:195px;}
     [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .st-key-campus_nav_order) {
         display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem;
     }
@@ -678,22 +678,124 @@ def get_food_image_uri(food_name):
 
 
 def get_logo_uri():
-    """Load TAR UMT logo from project root, assets/, images/, or food_images/."""
+    """Load TARCEats logo first, falling back to TAR UMT logo if not found."""
     allowed_exts = {".png", ".jpg", ".jpeg", ".webp", ".svg", ".jfif", ".avif"}
     search_dirs = (BASE_DIR, BASE_DIR / "assets", BASE_DIR / "images", FOOD_IMAGE_DIR)
-    target_names = {"tarumtlogo", "tarumt", "logo"}
+    priority_keys = ("tarceats", "logo", "tarumt")
 
-    for folder in search_dirs:
-        if not folder.is_dir():
-            continue
-        for candidate in sorted(folder.iterdir()):
-            if not candidate.is_file() or candidate.suffix.lower() not in allowed_exts:
+    for key in priority_keys:
+        for folder in search_dirs:
+            if not folder.is_dir():
                 continue
-            stem = _normalize_name(candidate.name.split(".")[0])
-            if stem in target_names or "tarumt" in stem:
-                return _encode_image_file(str(candidate), candidate.stat().st_mtime_ns)
+            for candidate in sorted(folder.iterdir()):
+                if not candidate.is_file() or candidate.suffix.lower() not in allowed_exts:
+                    continue
+                stem = _normalize_name(candidate.name.split(".")[0])
+                if key in stem:
+                    return _encode_image_file(str(candidate), candidate.stat().st_mtime_ns)
     return None
 
+def render_splash_intro(logo_uri):
+    """Play a one-time animated TARCEats splash screen on initial app load."""
+    if st.session_state.get("tarceats_splash_done", False) or not logo_uri:
+        return
+    st.session_state.tarceats_splash_done = True
+
+    st.markdown(
+        f"""
+        <style>
+        .tarc-splash {{
+            position: fixed;
+            inset: 0;
+            z-index: 999999;
+            background: radial-gradient(circle at 50% 45%, #ffffff 0%, #eef6f5 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            animation: splashCurtainExit 0.85s cubic-bezier(0.76, 0, 0.24, 1) 4.0s forwards;
+        }}
+        .tarc-splash-stage {{
+            position: relative;
+            width: min(760px, 88vw);
+            aspect-ratio: 3 / 1;
+        }}
+        .tarc-splash-layer {{
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            mix-blend-mode: multiply;
+            pointer-events: none;
+            user-select: none;
+        }}
+        /* Left ~29%: Robot drives in from the left with a cute wheel bounce */
+        .tarc-splash-robot {{
+            clip-path: inset(0 71% 0 0);
+            opacity: 0;
+            animation: robotDriveIn 1.05s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
+        }}
+        /* Right ~71%: TARCEats wordmark smoothly reveals from left to right */
+        .tarc-splash-text {{
+            clip-path: inset(0 71% 0 29%);
+            opacity: 0;
+            animation: textSweepIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.95s forwards;
+        }}
+        /* Subtle animated progress track below logo */
+        .tarc-splash-bar {{
+            width: min(260px, 55vw);
+            height: 5px;
+            border-radius: 999px;
+            background: #dceae8;
+            overflow: hidden;
+            margin-top: 1.4rem;
+            opacity: 0;
+            animation: barFadeIn 0.4s ease 1.0s forwards;
+        }}
+        .tarc-splash-bar-fill {{
+            width: 0%;
+            height: 100%;
+            border-radius: inherit;
+            background: linear-gradient(90deg, #08786d 0%, #54b8ad 60%, #d78547 100%);
+            animation: barFill 2.8s cubic-bezier(0.4, 0, 0.2, 1) 1.05s forwards;
+        }}
+        @keyframes robotDriveIn {{
+            0%   {{ transform: translateX(-42vw) translateY(0px) rotate(3deg); opacity: 0; }}
+            18%  {{ opacity: 1; }}
+            35%  {{ transform: translateX(-22vw) translateY(-6px) rotate(2deg); }}
+            58%  {{ transform: translateX(-8vw) translateY(0px) rotate(1deg); }}
+            78%  {{ transform: translateX(1.2vw) translateY(-4px) rotate(-1.5deg); }}
+            100% {{ transform: translateX(0) translateY(0px) rotate(0deg); opacity: 1; }}
+        }}
+        @keyframes textSweepIn {{
+            0%   {{ clip-path: inset(0 71% 0 29%); opacity: 0; transform: translateX(-10px); }}
+            20%  {{ opacity: 1; }}
+            100% {{ clip-path: inset(0 0% 0 29%); opacity: 1; transform: translateX(0); }}
+        }}
+        @keyframes barFadeIn {{
+            to {{ opacity: 1; }}
+        }}
+        @keyframes barFill {{
+            to {{ width: 100%; }}
+        }}
+        @keyframes splashCurtainExit {{
+            0%   {{ transform: translateY(0) scale(1); border-radius: 0; opacity: 1; }}
+            40%  {{ border-radius: 0 0 48px 48px; opacity: 1; }}
+            100% {{ transform: translateY(-108%) scale(0.98); border-radius: 0 0 60px 60px; opacity: 0; visibility: hidden; pointer-events: none; }}
+        }}
+        </style>
+        <div class="tarc-splash" aria-hidden="true">
+            <div class="tarc-splash-stage">
+                <img class="tarc-splash-layer tarc-splash-robot" src="{logo_uri}" alt="TARCEats Robot"/>
+                <img class="tarc-splash-layer tarc-splash-text" src="{logo_uri}" alt="TARCEats"/>
+            </div>
+            <div class="tarc-splash-bar"><div class="tarc-splash-bar-fill"></div></div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
 def model_available(model):
     return model == RANDOM_BASELINE or (BASE_DIR / MODEL_FILES[model]).is_file()
@@ -1482,6 +1584,7 @@ has_tracking = (compare_mission is not None) if mode == "compare" else (mission 
 has_summary = (compare_results is not None) if mode == "compare" else (result is not None)
 
 logo_uri = get_logo_uri()
+render_splash_intro(logo_uri)
 logo_inner = (
     f'<img src="{logo_uri}" alt="TAR UMT Logo"/>'
     if logo_uri
@@ -1492,7 +1595,7 @@ st.markdown(
     '<div class="app-header">'
     '<div class="app-brand">'
     '<div class="brand-mark" aria-hidden="true">↗</div>'
-    '<div><div class="brand-main">Campus Delivery</div>'
+    '<div><div class="brand-main">TARCEats Campus Delivery</div>'
     '<div class="brand-campus">TAR UMT</div></div>'
     '</div>'
     f'<div class="brand-logo-pill">{logo_inner}</div>'
