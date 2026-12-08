@@ -696,7 +696,7 @@ def get_logo_uri():
     return None
 
 def render_splash_intro(logo_uri):
-    """Play a one-time animated TARCEats splash screen on initial app load."""
+    """One-time TARCEats splash: step-by-step robot walk + logo flies to top-left header."""
     if st.session_state.get("tarceats_splash_done", False) or not logo_uri:
         return
     st.session_state.tarceats_splash_done = True
@@ -704,22 +704,29 @@ def render_splash_intro(logo_uri):
     st.markdown(
         f"""
         <style>
-        .tarc-splash {{
+        .tarc-splash-wrap {{
             position: fixed;
             inset: 0;
             z-index: 999999;
-            background: radial-gradient(circle at 50% 45%, #ffffff 0%, #eef6f5 100%);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-            animation: splashCurtainExit 0.85s cubic-bezier(0.76, 0, 0.24, 1) 4.0s forwards;
+            pointer-events: all;
+            animation: splashWrapDone 0.25s ease 4.85s forwards;
         }}
+        .tarc-splash-bg {{
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at 50% 45%, #ffffff 0%, #eef6f5 100%);
+            animation: splashBgFade 0.75s cubic-bezier(0.4, 0, 0.2, 1) 4.05s forwards;
+        }}
+        /* Logo container: starts centered, then shrinks & flies to top-left header */
         .tarc-splash-stage {{
-            position: relative;
-            width: min(760px, 88vw);
+            position: fixed;
+            top: 46vh;
+            left: 50vw;
+            width: min(720px, 86vw);
             aspect-ratio: 3 / 1;
+            transform: translate(-50%, -50%);
+            transform-origin: top left;
+            animation: logoFlyTopLeft 0.85s cubic-bezier(0.65, 0, 0.35, 1) 3.95s forwards;
         }}
         .tarc-splash-layer {{
             position: absolute;
@@ -731,62 +738,111 @@ def render_splash_intro(logo_uri):
             pointer-events: none;
             user-select: none;
         }}
-        /* Left ~29%: Robot drives in from the left with a cute wheel bounce */
+        /* Left ~29%: Robot walks in with 6 crisp, rhythmic small steps */
         .tarc-splash-robot {{
             clip-path: inset(0 71% 0 0);
             opacity: 0;
-            animation: robotDriveIn 1.05s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
+            animation: robotWalkSteps 1.45s linear 0.15s forwards;
         }}
-        /* Right ~71%: TARCEats wordmark smoothly reveals from left to right */
+        /* Right ~71%: TARCEats wordmark reveals smoothly after robot arrives */
         .tarc-splash-text {{
             clip-path: inset(0 71% 0 29%);
             opacity: 0;
-            animation: textSweepIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.95s forwards;
+            animation: textSweepIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) 1.45s forwards;
         }}
-        /* Subtle animated progress track below logo */
+        /* Progress bar below logo: fades out right before logo flies */
         .tarc-splash-bar {{
+            position: fixed;
+            top: calc(46vh + min(120px, 14.5vw) + 22px);
+            left: 50vw;
+            transform: translateX(-50%);
             width: min(260px, 55vw);
             height: 5px;
             border-radius: 999px;
             background: #dceae8;
             overflow: hidden;
-            margin-top: 1.4rem;
             opacity: 0;
-            animation: barFadeIn 0.4s ease 1.0s forwards;
+            animation:
+                barFadeIn 0.35s ease 1.45s forwards,
+                barFadeOut 0.25s ease 3.75s forwards;
         }}
         .tarc-splash-bar-fill {{
             width: 0%;
             height: 100%;
             border-radius: inherit;
             background: linear-gradient(90deg, #08786d 0%, #54b8ad 60%, #d78547 100%);
-            animation: barFill 2.8s cubic-bezier(0.4, 0, 0.2, 1) 1.05s forwards;
+            animation: barFill 2.25s cubic-bezier(0.4, 0, 0.2, 1) 1.5s forwards;
         }}
-        @keyframes robotDriveIn {{
-            0%   {{ transform: translateX(-42vw) translateY(0px) rotate(3deg); opacity: 0; }}
-            18%  {{ opacity: 1; }}
-            35%  {{ transform: translateX(-22vw) translateY(-6px) rotate(2deg); }}
-            58%  {{ transform: translateX(-8vw) translateY(0px) rotate(1deg); }}
-            78%  {{ transform: translateX(1.2vw) translateY(-4px) rotate(-1.5deg); }}
+
+        /* 6-step mechanical waddle walk */
+        @keyframes robotWalkSteps {{
+            0%   {{ transform: translateX(-24vw) translateY(0px) rotate(0deg); opacity: 0; }}
+            6%   {{ opacity: 1; }}
+            9%   {{ transform: translateX(-21.8vw) translateY(-5px) rotate(-3.5deg); }}
+            17%  {{ transform: translateX(-19.5vw) translateY(0px) rotate(0deg); }}
+            25%  {{ transform: translateX(-17.2vw) translateY(-5px) rotate(3.5deg); }}
+            33%  {{ transform: translateX(-15.0vw) translateY(0px) rotate(0deg); }}
+            41%  {{ transform: translateX(-12.6vw) translateY(-5px) rotate(-3.5deg); }}
+            50%  {{ transform: translateX(-10.2vw) translateY(0px) rotate(0deg); }}
+            58%  {{ transform: translateX(-7.8vw) translateY(-5px) rotate(3.5deg); }}
+            67%  {{ transform: translateX(-5.4vw) translateY(0px) rotate(0deg); }}
+            75%  {{ transform: translateX(-3.2vw) translateY(-4px) rotate(-3deg); }}
+            83%  {{ transform: translateX(-1.4vw) translateY(0px) rotate(0deg); }}
+            92%  {{ transform: translateX(-0.4vw) translateY(-3px) rotate(2deg); }}
             100% {{ transform: translateX(0) translateY(0px) rotate(0deg); opacity: 1; }}
         }}
+
         @keyframes textSweepIn {{
-            0%   {{ clip-path: inset(0 71% 0 29%); opacity: 0; transform: translateX(-10px); }}
+            0%   {{ clip-path: inset(0 71% 0 29%); opacity: 0; transform: translateX(-8px); }}
             20%  {{ opacity: 1; }}
             100% {{ clip-path: inset(0 0% 0 29%); opacity: 1; transform: translateX(0); }}
         }}
-        @keyframes barFadeIn {{
-            to {{ opacity: 1; }}
+        @keyframes barFadeIn {{ to {{ opacity: 1; }} }}
+        @keyframes barFadeOut {{ to {{ opacity: 0; }} }}
+        @keyframes barFill {{ to {{ width: 100%; }} }}
+
+        /* Shrink & fly to the top-left of the 1260px main container */
+        @keyframes logoFlyTopLeft {{
+            0% {{
+                top: 46vh;
+                left: 50vw;
+                width: min(720px, 86vw);
+                transform: translate(-50%, -50%);
+            }}
+            100% {{
+                top: 4.25rem;
+                left: max(2rem, calc(50vw - 630px + 2rem));
+                width: 168px;
+                transform: translate(0, 0);
+            }}
         }}
-        @keyframes barFill {{
-            to {{ width: 100%; }}
+        @keyframes splashBgFade {{
+            from {{ opacity: 1; }}
+            to   {{ opacity: 0; }}
         }}
-        @keyframes splashCurtainExit {{
-            0%   {{ transform: translateY(0) scale(1); border-radius: 0; opacity: 1; }}
-            40%  {{ border-radius: 0 0 48px 48px; opacity: 1; }}
-            100% {{ transform: translateY(-108%) scale(0.98); border-radius: 0 0 60px 60px; opacity: 0; visibility: hidden; pointer-events: none; }}
+        @keyframes splashWrapDone {{
+            to {{ opacity: 0; visibility: hidden; pointer-events: none; }}
+        }}
+
+        @media (max-width: 640px) {{
+            @keyframes logoFlyTopLeft {{
+                0% {{
+                    top: 46vh;
+                    left: 50vw;
+                    width: 86vw;
+                    transform: translate(-50%, -50%);
+                }}
+                100% {{
+                    top: 4.2rem;
+                    left: 0.9rem;
+                    width: 112px;
+                    transform: translate(0, 0);
+                }}
+            }}
         }}
         </style>
-        <div class="tarc-splash" aria-hidden="true">
+        <div class="tarc-splash-wrap" aria-hidden="true">
+            <div class="tarc-splash-bg"></div>
             <div class="tarc-splash-stage">
                 <img class="tarc-splash-layer tarc-splash-robot" src="{logo_uri}" alt="TARCEats Robot"/>
                 <img class="tarc-splash-layer tarc-splash-text" src="{logo_uri}" alt="TARCEats"/>
