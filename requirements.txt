@@ -2,4 +2,4 @@ streamlit
 gymnasium
 numpy
 matplotlib
-PyTorch
+torch
