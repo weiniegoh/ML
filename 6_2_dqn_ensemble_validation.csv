@@ -1,0 +1,8 @@
+,Tuned DQN (3-seed mean ± SD),Tuned DQN Ensemble (3 models)
+Success (%),82.73 ± 0.50,84.40
+Collision (%),13.27 ± 1.10,12.60
+Battery failure (%),4.00 ± 0.72,3.00
+Timeout (%),0.00 ± 0.00,0.00
+Covered Delivery Success (%),73.74 ± 1.09,74.89
+Avg reward,57.36 ± 0.28,60.39
+Avg steps (success),6.84 ± 0.03,6.79
