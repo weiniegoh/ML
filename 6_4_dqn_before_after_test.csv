@@ -1,0 +1,8 @@
+Metric,Baseline DQN (mean ± SD),Tuned Double DQN (mean ± SD),Double DQN Ensemble,Net Gain (Ensemble - Baseline)
+Success (%),82.73 ± 1.58,84.67 ± 0.97,86.90,+4.17
+Collision (%),12.40 ± 0.87,11.60 ± 0.62,9.90,-2.50
+Battery failure (%),4.87 ± 0.75,3.73 ± 0.55,3.20,-1.67
+Timeout (%),0.00 ± 0.00,0.00 ± 0.00,0.00,+0.00
+Covered Delivery Success (%),73.52 ± 2.15,76.59 ± 0.97,79.04,+5.52
+Avg reward,58.26 ± 1.66,59.48 ± 1.24,63.42,+5.16
+Avg steps (success),6.65 ± 0.24,7.25 ± 0.16,7.22,+0.56
