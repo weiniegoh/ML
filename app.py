@@ -1785,7 +1785,7 @@ def render_results_page():
         a2c_test = _results_csv("6_4_a2c_before_after_test.csv")
         if a2c_test is not None:
             st.dataframe(a2c_test, use_container_width=True)
-        _results_image("a2c_part6/6_4_a2c_before_after.png", "A2C before-and-after test results")
+        _results_image("6_4_a2c_before_after.png", "A2C before-and-after test results")
     with col_dqn:
         st.markdown("#### DQN")
         dqn_test = _results_csv("6_4_dqn_before_after_test.csv")
