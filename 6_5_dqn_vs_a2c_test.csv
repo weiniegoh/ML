@@ -1,0 +1,8 @@
+Metric,Tuned Double DQN (mean ± SD),Double DQN Ensemble,Tuned A2C (GAE) (mean ± SD),A2C Ensemble,Diff (DQN Ens - A2C Ens)
+Success (%),84.67 ± 0.97,86.90,79.20 ± 2.62,80.30,+6.60
+Collision (%),11.60 ± 0.62,9.90,15.47 ± 2.16,16.10,-6.20
+Battery failure (%),3.73 ± 0.55,3.20,5.33 ± 1.90,3.60,-0.40
+Timeout (%),0.00 ± 0.00,0.00,0.00 ± 0.00,0.00,+0.00
+Covered Delivery Success (%),76.59 ± 0.97,79.04,71.91 ± 1.86,73.79,+5.25
+Avg reward,59.48 ± 1.24,63.42,38.90 ± 7.26,40.97,+22.45
+Avg steps (success),7.25 ± 0.16,7.22,8.10 ± 0.16,7.82,-0.60
