@@ -1791,6 +1791,16 @@ def render_results_page():
             st.dataframe(dqn_test, use_container_width=True)
         _results_image("6_4_dqn_before_after.png", "DQN before-and-after test results")
 
+    st.markdown("### Refined A2C and DQN comparison")
+    st.caption("This comparison shows held-out test performance and robustness for the refined models.")
+    refined_test = _results_csv("part6_final_comparison/6_5_dqn_vs_a2c_test.csv")
+    if refined_test is not None:
+        st.dataframe(refined_test, use_container_width=True)
+    _results_image(
+        "part6_final_comparison/6_5_dqn_vs_a2c_comparison.png",
+        "Refined DQN and A2C comparison across held-out test metrics and robustness scenarios",
+    )
+
     st.markdown("### Robustness and efficiency")
     st.caption("These tables summarize the stress scenarios and model execution costs reported in Part 6.")
     col_a2c, col_dqn = st.columns(2)
