@@ -1753,6 +1753,8 @@ def _results_csv(relative_path):
 
 def _results_image(relative_path, caption):
     path = BASE_DIR / relative_path
+    if not path.is_file() and path.suffix.lower() == ".png":
+        path = path.with_suffix(".webp")
     if path.is_file():
         st.image(str(path), caption=caption, use_container_width=True)
 
@@ -1793,11 +1795,11 @@ def render_results_page():
 
     st.markdown("### Refined A2C and DQN comparison")
     st.caption("This comparison shows held-out test performance and robustness for the refined models.")
-    refined_test = _results_csv("6_5_dqn_vs_a2c_test.csv")
+    refined_test = _results_csv("part6_final_comparison/6_5_dqn_vs_a2c_test.csv")
     if refined_test is not None:
         st.dataframe(refined_test, use_container_width=True)
     _results_image(
-        "6_5_dqn_vs_a2c_comparison.png",
+        "part6_final_comparison/6_5_dqn_vs_a2c_comparison.png",
         "Refined DQN and A2C comparison across held-out test metrics and robustness scenarios",
     )
 
