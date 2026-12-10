@@ -1,0 +1,8 @@
+,Tuned A2C (3-seed mean ± SD),Tuned A2C Ensemble (3 models)
+Success (%),78.47 ± 3.16,80.00
+Collision (%),16.87 ± 1.53,17.20
+Battery failure (%),4.67 ± 2.76,2.80
+Timeout (%),0.00 ± 0.00,0.00
+Covered Delivery Success (%),71.43 ± 4.13,74.03
+Avg reward,38.61 ± 9.85,42.73
+Avg steps (success),7.67 ± 0.23,7.46
