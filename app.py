@@ -1780,10 +1780,10 @@ def render_results_page():
     col_a2c, col_dqn = st.columns(2)
     with col_a2c:
         st.markdown("#### A2C")
-        a2c_test = _results_csv("a2c_part6/6_4_a2c_before_after_test.csv")
+        a2c_test = _results_csv("6_4_a2c_before_after_test.csv")
         if a2c_test is not None:
             st.dataframe(a2c_test, use_container_width=True)
-        _results_image("a2c_part6/6_4_a2c_before_after.png", "A2C before-and-after test results")
+        _results_image("6_4_a2c_before_after.png", "A2C before-and-after test results")
     with col_dqn:
         st.markdown("#### DQN")
         dqn_test = _results_csv("dqn_part6/6_4_dqn_before_after_test.csv")
@@ -1796,10 +1796,10 @@ def render_results_page():
     col_a2c, col_dqn = st.columns(2)
     with col_a2c:
         st.markdown("#### A2C")
-        a2c_robust = _results_csv("a2c_part6/6_3_a2c_robustness.csv")
+        a2c_robust = _results_csv("6_3_a2c_robustness.csv")
         if a2c_robust is not None:
             st.dataframe(a2c_robust, use_container_width=True)
-        a2c_eff = _results_csv("a2c_part6/6_3_a2c_efficiency.csv")
+        a2c_eff = _results_csv("6_3_a2c_efficiency.csv")
         if a2c_eff is not None:
             st.dataframe(a2c_eff, use_container_width=True)
     with col_dqn:
@@ -1815,7 +1815,7 @@ def render_results_page():
     col_a2c, col_dqn = st.columns(2)
     with col_a2c:
         st.markdown("#### A2C")
-        a2c_ensemble = _results_csv("a2c_part6/6_2_a2c_ensemble_validation.csv")
+        a2c_ensemble = _results_csv("6_2_a2c_ensemble_validation.csv")
         if a2c_ensemble is not None:
             st.dataframe(a2c_ensemble, use_container_width=True)
     with col_dqn:
