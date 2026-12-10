@@ -1767,7 +1767,7 @@ def render_results_page():
 
     st.markdown("### Part 5 · Baseline comparison")
     st.caption("Validation results compare the baseline agents using the shared evaluation metrics.")
-    baseline = _results_csv("part5_shortlisting/5_5_all_models_comparison.csv")
+    baseline = _results_csv("5_5_all_models_comparison.csv")
     if baseline is not None:
         st.dataframe(baseline, use_container_width=True)
     _results_image(
@@ -1786,10 +1786,10 @@ def render_results_page():
         _results_image("6_4_a2c_before_after.png", "A2C before-and-after test results")
     with col_dqn:
         st.markdown("#### DQN")
-        dqn_test = _results_csv("dqn_part6/6_4_dqn_before_after_test.csv")
+        dqn_test = _results_csv("6_4_dqn_before_after_test.csv")
         if dqn_test is not None:
             st.dataframe(dqn_test, use_container_width=True)
-        _results_image("dqn_part6/6_4_dqn_before_after.png", "DQN before-and-after test results")
+        _results_image("6_4_dqn_before_after.png", "DQN before-and-after test results")
 
     st.markdown("### Robustness and efficiency")
     st.caption("These tables summarize the stress scenarios and model execution costs reported in Part 6.")
@@ -1804,10 +1804,10 @@ def render_results_page():
             st.dataframe(a2c_eff, use_container_width=True)
     with col_dqn:
         st.markdown("#### DQN")
-        dqn_robust = _results_csv("dqn_part6/6_3_dqn_robustness.csv")
+        dqn_robust = _results_csv("6_3_dqn_robustness.csv")
         if dqn_robust is not None:
             st.dataframe(dqn_robust, use_container_width=True)
-        dqn_eff = _results_csv("dqn_part6/6_3_dqn_efficiency.csv")
+        dqn_eff = _results_csv("6_3_dqn_efficiency.csv")
         if dqn_eff is not None:
             st.dataframe(dqn_eff, use_container_width=True)
 
@@ -1820,7 +1820,7 @@ def render_results_page():
             st.dataframe(a2c_ensemble, use_container_width=True)
     with col_dqn:
         st.markdown("#### DQN")
-        dqn_ensemble = _results_csv("dqn_part6/6_2_dqn_ensemble_validation.csv")
+        dqn_ensemble = _results_csv("6_2_dqn_ensemble_validation.csv")
         if dqn_ensemble is not None:
             st.dataframe(dqn_ensemble, use_container_width=True)
 
