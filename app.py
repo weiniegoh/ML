@@ -15,6 +15,9 @@ from matplotlib.patches import Circle, FancyBboxPatch, Polygon, Rectangle
 from matplotlib.text import Text
 import numpy as np
 import pandas as pd
+import pickle
+import torch
+from torch import nn
 import streamlit as st
 import streamlit.components.v1 as components
 
@@ -28,11 +31,19 @@ from campus_player import (
 )
 
 
+# Place these four final model artifacts next to app.py in the GitHub repository.
+# Q-Learning and SARSA are the Part 5 baselines; A2C and DQN are the Part 6 refined models.
 MODEL_FILES = {
-    "Q-Learning": "q_table_battery.npz",
-    "SARSA": "sarsa_table.npy",
-    "A2C": "a2c_table.npy",
-    "REINFORCE": "reinforce_table.npy",
+    "Q-Learning (Baseline)": "qlearn_seed_42.npz",
+    "SARSA (Baseline)": "sarsa_seed_42.pkl",
+    "A2C (Refined)": "tuned_a2c_seed_42.pt",
+    "DQN (Refined)": "tuned_dqn_seed_42.pt",
+}
+MODEL_TYPES = {
+    "Q-Learning (Baseline)": "q_table",
+    "SARSA (Baseline)": "sarsa_pickle",
+    "A2C (Refined)": "a2c_checkpoint",
+    "DQN (Refined)": "dqn_checkpoint",
 }
 RANDOM_BASELINE = "Random baseline"
 ALL_MODELS = [*MODEL_FILES, RANDOM_BASELINE]
@@ -938,9 +949,61 @@ def render_battery(container, remaining, capacity, heading="Robot battery"):
     )
 
 
+class CampusA2C(nn.Module):
+    """A2C architecture used by the Colab notebook's Part 6 checkpoints."""
+
+    def __init__(self, state_sizes, num_actions, hidden_size):
+        super().__init__()
+        self.state_sizes = tuple(int(x) for x in state_sizes)
+        self.num_actions = int(num_actions)
+        offsets = [0, *np.cumsum(self.state_sizes[:-1]).tolist()]
+        self.register_buffer("offsets", torch.tensor(offsets, dtype=torch.long))
+        width = sum(self.state_sizes)
+        self.trunk = nn.Sequential(
+            nn.Linear(width, hidden_size), nn.ReLU(),
+            nn.Linear(hidden_size, hidden_size), nn.ReLU(),
+        )
+        self.actor = nn.Linear(hidden_size, self.num_actions)
+        self.critic = nn.Linear(hidden_size, 1)
+
+    def forward(self, states):
+        indices = states + self.offsets
+        features = self.offsets.new_zeros(
+            (states.shape[0], sum(self.state_sizes)), dtype=torch.float32
+        )
+        features.scatter_(1, indices, 1.0)
+        hidden = self.trunk(features)
+        return self.actor(hidden), self.critic(hidden).squeeze(-1)
+
+
+class CampusDQN(nn.Module):
+    """DQN architecture used by the Colab notebook's Part 5/6 checkpoints."""
+
+    def __init__(self, state_sizes, num_actions, hidden_size):
+        super().__init__()
+        self.state_sizes = tuple(int(x) for x in state_sizes)
+        self.num_actions = int(num_actions)
+        offsets = [0, *np.cumsum(self.state_sizes[:-1]).tolist()]
+        self.register_buffer("offsets", torch.tensor(offsets, dtype=torch.long))
+        width = sum(self.state_sizes)
+        self.network = nn.Sequential(
+            nn.Linear(width, hidden_size), nn.ReLU(),
+            nn.Linear(hidden_size, hidden_size), nn.ReLU(),
+            nn.Linear(hidden_size, self.num_actions),
+        )
+
+    def forward(self, states):
+        indices = states + self.offsets
+        features = self.offsets.new_zeros(
+            (states.shape[0], sum(self.state_sizes)), dtype=torch.float32
+        )
+        features.scatter_(1, indices, 1.0)
+        return self.network(features)
+
+
 @st.cache_resource(show_spinner=False)
-def load_table(path, modified_ns):
-    """Cache a model until its file is replaced."""
+def load_numpy_model(path, modified_ns):
+    """Cache a numeric Q-table until its file is replaced."""
     loaded = np.load(path, allow_pickle=False)
     if isinstance(loaded, np.lib.npyio.NpzFile):
         with loaded:
@@ -948,37 +1011,101 @@ def load_table(path, modified_ns):
     return loaded
 
 
+@st.cache_resource(show_spinner=False)
+def load_sarsa_model(path, modified_ns):
+    """Load the SARSA checkpoint saved by the Colab notebook."""
+    with open(path, "rb") as file:
+        checkpoint = pickle.load(file)
+    if not isinstance(checkpoint, dict) or not isinstance(checkpoint.get("q"), dict):
+        raise ValueError("SARSA checkpoint must contain a dictionary under key 'q'.")
+    return {"kind": "sarsa", "q": checkpoint["q"]}
+
+
+@st.cache_resource(show_spinner=False)
+def load_neural_model(path, modified_ns, model_type):
+    """Rebuild a Colab A2C/DQN network from its saved state and metadata."""
+    try:
+        checkpoint = torch.load(path, map_location="cpu", weights_only=True)
+    except TypeError:  # Support PyTorch versions without weights_only.
+        checkpoint = torch.load(path, map_location="cpu")
+    if not isinstance(checkpoint, dict) or "model_state" not in checkpoint:
+        raise ValueError("Checkpoint is missing the Colab 'model_state' entry.")
+    try:
+        state_sizes = tuple(int(x) for x in checkpoint["state_sizes"])
+        num_actions = int(checkpoint["num_actions"])
+        hidden_size = int(checkpoint["config"]["hidden_size"])
+        if model_type == "a2c_checkpoint":
+            network = CampusA2C(state_sizes, num_actions, hidden_size)
+        else:
+            network = CampusDQN(state_sizes, num_actions, hidden_size)
+        network.load_state_dict(checkpoint["model_state"])
+        network.eval()
+        return {"kind": model_type, "network": network, "state_sizes": state_sizes,
+                "num_actions": num_actions}
+    except (KeyError, TypeError, ValueError, RuntimeError) as exc:
+        raise ValueError(f"Checkpoint metadata or network weights are incompatible: {exc}") from exc
+
+
 def model_table(model, env):
+    """Load the selected table or neural policy; kept as a wrapper for existing app flow."""
     if model == RANDOM_BASELINE:
         return None
 
     path = BASE_DIR / MODEL_FILES[model]
+    if not path.is_file():
+        raise ValueError(f"Place {path.name} next to app.py, or select Random baseline.")
+    model_type = MODEL_TYPES[model]
     try:
-        table = load_table(str(path), path.stat().st_mtime_ns)
-    except FileNotFoundError:
-        raise ValueError(f"Place {path.name} next to app.py, or select Random baseline.") from None
+        if model_type == "q_table":
+            policy = load_numpy_model(str(path), path.stat().st_mtime_ns)
+            expected_shape = tuple(int(space.n) for space in env.observation_space.spaces) + (
+                int(env.action_space.n),
+            )
+            if policy.shape != expected_shape or policy.dtype.kind not in "fiu":
+                raise ValueError(
+                    f"{path.name} must contain a numeric Q-table of shape {expected_shape}; "
+                    f"found {policy.shape} ({policy.dtype})."
+                )
+            return policy
+        if model_type == "sarsa_pickle":
+            policy = load_sarsa_model(str(path), path.stat().st_mtime_ns)
+            policy["num_actions"] = int(env.action_space.n)
+            return policy
+
+        policy = load_neural_model(str(path), path.stat().st_mtime_ns, model_type)
+        expected_state_sizes = tuple(int(space.n) for space in env.observation_space.spaces)
+        if policy["state_sizes"] != expected_state_sizes or policy["num_actions"] != int(env.action_space.n):
+            raise ValueError(
+                f"{path.name} was trained for state sizes {policy['state_sizes']} and "
+                f"{policy['num_actions']} actions, but this environment uses "
+                f"{expected_state_sizes} and {env.action_space.n} actions."
+            )
+        return policy
     except (OSError, ValueError, KeyError, EOFError, BadZipFile) as exc:
         raise ValueError(f"Could not load {path.name}: {exc}") from exc
 
-    shape = tuple(int(space.n) for space in env.observation_space.spaces) + (
-        int(env.action_space.n),
-    )
-    if table.shape != shape or table.dtype.kind not in "fiu":
-        raise ValueError(
-            f"{path.name} must contain a numeric table of shape {shape}. "
-            f"Found {table.shape} ({table.dtype}). Use a model trained with this battery environment."
-        )
-    return table
 
-
-def choose_action(env, state, table, rng):
+def choose_action(env, state, policy, rng):
+    """Choose a legal action using the selected model's native representation."""
     valid = env.valid_actions(state[0])
-    if table is None:
+    if policy is None:
         return rng.choice(valid)
-    values = table[state][valid]
-    best = np.flatnonzero(values == values.max())
+
+    if isinstance(policy, np.ndarray):
+        scores = policy[state][valid]
+    elif policy["kind"] == "sarsa":
+        row = policy["q"].get(tuple(int(x) for x in state))
+        scores = (np.zeros(policy["num_actions"], dtype=np.float32) if row is None else np.asarray(row))[valid]
+    else:
+        network = policy["network"]
+        observation = torch.as_tensor([state], dtype=torch.long)
+        with torch.inference_mode():
+            output = network(observation)
+            scores = (output[0][0] if policy["kind"] == "a2c_checkpoint" else output[0]).numpy()[valid]
+
+    best = np.flatnonzero(scores == np.max(scores))
     if best.size == 0:
-        raise ValueError("The policy contains invalid scores for this state.")
+        raise ValueError("The policy contains no valid action scores for this state.")
     return valid[int(rng.choice(best.tolist()))]
 
 
@@ -1611,8 +1738,95 @@ def export_compare_csv(results_dict, env, key):
     )
 
 
+def _results_csv(relative_path):
+    """Read an optional exported Colab results CSV from the repository."""
+    path = BASE_DIR / relative_path
+    if not path.is_file():
+        st.info(f"Results file not uploaded yet: `{relative_path}`")
+        return None
+    try:
+        return pd.read_csv(path, index_col=0)
+    except (OSError, pd.errors.ParserError, UnicodeDecodeError) as exc:
+        st.warning(f"Could not read `{relative_path}`: {exc}")
+        return None
+
+
+def _results_image(relative_path, caption):
+    path = BASE_DIR / relative_path
+    if path.is_file():
+        st.image(str(path), caption=caption, use_container_width=True)
+
+
+def render_results_page():
+    """Show saved Part 5 baseline and Part 6 refinement results from Colab."""
+    hero(
+        "Model results",
+        "Review the saved baseline comparison and refined A2C/DQN evaluation results.",
+        "Experiment results",
+    )
+
+    st.markdown("### Part 5 · Baseline comparison")
+    st.caption("Validation results compare the baseline agents using the shared evaluation metrics.")
+    baseline = _results_csv("part5_shortlisting/5_5_all_models_comparison.csv")
+    if baseline is not None:
+        st.dataframe(baseline, use_container_width=True)
+    _results_image(
+        "part5_shortlisting/5_5_model_comparison_charts.png",
+        "Part 5 baseline model comparison",
+    )
+
+    st.markdown("### Part 6 · Refinement results")
+    st.caption("Held-out test results compare each refined agent with its own baseline.")
+    col_a2c, col_dqn = st.columns(2)
+    with col_a2c:
+        st.markdown("#### A2C")
+        a2c_test = _results_csv("a2c_part6/6_4_a2c_before_after_test.csv")
+        if a2c_test is not None:
+            st.dataframe(a2c_test, use_container_width=True)
+        _results_image("a2c_part6/6_4_a2c_before_after.png", "A2C before-and-after test results")
+    with col_dqn:
+        st.markdown("#### DQN")
+        dqn_test = _results_csv("dqn_part6/6_4_dqn_before_after_test.csv")
+        if dqn_test is not None:
+            st.dataframe(dqn_test, use_container_width=True)
+        _results_image("dqn_part6/6_4_dqn_before_after.png", "DQN before-and-after test results")
+
+    st.markdown("### Robustness and efficiency")
+    st.caption("These tables summarize the stress scenarios and model execution costs reported in Part 6.")
+    col_a2c, col_dqn = st.columns(2)
+    with col_a2c:
+        st.markdown("#### A2C")
+        a2c_robust = _results_csv("a2c_part6/6_3_a2c_robustness.csv")
+        if a2c_robust is not None:
+            st.dataframe(a2c_robust, use_container_width=True)
+        a2c_eff = _results_csv("a2c_part6/6_3_a2c_efficiency.csv")
+        if a2c_eff is not None:
+            st.dataframe(a2c_eff, use_container_width=True)
+    with col_dqn:
+        st.markdown("#### DQN")
+        dqn_robust = _results_csv("dqn_part6/6_3_dqn_robustness.csv")
+        if dqn_robust is not None:
+            st.dataframe(dqn_robust, use_container_width=True)
+        dqn_eff = _results_csv("dqn_part6/6_3_dqn_efficiency.csv")
+        if dqn_eff is not None:
+            st.dataframe(dqn_eff, use_container_width=True)
+
+    st.markdown("### Ensemble validation comparison")
+    col_a2c, col_dqn = st.columns(2)
+    with col_a2c:
+        st.markdown("#### A2C")
+        a2c_ensemble = _results_csv("a2c_part6/6_2_a2c_ensemble_validation.csv")
+        if a2c_ensemble is not None:
+            st.dataframe(a2c_ensemble, use_container_width=True)
+    with col_dqn:
+        st.markdown("#### DQN")
+        dqn_ensemble = _results_csv("dqn_part6/6_2_dqn_ensemble_validation.csv")
+        if dqn_ensemble is not None:
+            st.dataframe(dqn_ensemble, use_container_width=True)
+
+
 # ==============================================================================================
-# SESSION STATE & 3-TAB TOP NAVIGATION
+# SESSION STATE & 4-TAB TOP NAVIGATION
 # ==============================================================================================
 st.session_state.setdefault("campus_page", "order")
 st.session_state.setdefault("campus_mode", "single")
@@ -1657,10 +1871,11 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-for column, (label, name, disabled) in zip(st.columns(3), (
+for column, (label, name, disabled) in zip(st.columns(4), (
     ("Order", "order", False),
     ("Live Tracking", "tracking", not has_tracking),
     ("Delivery Summary", "summary", not has_summary),
+    ("Results", "results", False),
 )):
     column.button(
         label, type="primary" if page == name else "secondary",
@@ -1672,7 +1887,9 @@ for column, (label, name, disabled) in zip(st.columns(3), (
 # ==============================================================================================
 # PAGE 1: ORDER (Full-width Delivery App Flow: Route → Live Preview Map → Menu → Model Settings)
 # ==============================================================================================
-if page == "order":
+if page == "results":
+    render_results_page()
+elif page == "order":
     hero(
         "Order campus delivery",
         "Pick your canteen and drop-off point, browse the menu, and dispatch a single RL model or compare multiple models side by side.",
