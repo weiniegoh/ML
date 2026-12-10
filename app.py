@@ -1799,7 +1799,7 @@ def render_results_page():
     if refined_test is not None:
         st.dataframe(refined_test, use_container_width=True)
     _results_image(
-        "part6_final_comparison/6_5_dqn_vs_a2c_comparison.png",
+        "6_5_dqn_vs_a2c_comparison.png",
         "Refined DQN and A2C comparison across held-out test metrics and robustness scenarios",
     )
 
