@@ -1793,7 +1793,7 @@ def render_results_page():
 
     st.markdown("### Refined A2C and DQN comparison")
     st.caption("This comparison shows held-out test performance and robustness for the refined models.")
-    refined_test = _results_csv("part6_final_comparison/6_5_dqn_vs_a2c_test.csv")
+    refined_test = _results_csv("6_5_dqn_vs_a2c_test.csv")
     if refined_test is not None:
         st.dataframe(refined_test, use_container_width=True)
     _results_image(
