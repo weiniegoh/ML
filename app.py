@@ -15,9 +15,6 @@ from matplotlib.patches import Circle, FancyBboxPatch, Polygon, Rectangle
 from matplotlib.text import Text
 import numpy as np
 import pandas as pd
-import pickle
-import torch
-from torch import nn
 import streamlit as st
 import streamlit.components.v1 as components
 
@@ -31,19 +28,11 @@ from campus_player import (
 )
 
 
-# Place these four final model artifacts next to app.py in the GitHub repository.
-# Q-Learning and SARSA are the Part 5 baselines; A2C and DQN are the Part 6 refined models.
 MODEL_FILES = {
-    "Q-Learning (Baseline)": "qlearn_seed_42.npz",
-    "SARSA (Baseline)": "sarsa_seed_42.pkl",
-    "A2C (Refined)": "tuned_a2c_seed_42.pt",
-    "DQN (Refined)": "tuned_dqn_seed_42.pt",
-}
-MODEL_TYPES = {
-    "Q-Learning (Baseline)": "q_table",
-    "SARSA (Baseline)": "sarsa_pickle",
-    "A2C (Refined)": "a2c_checkpoint",
-    "DQN (Refined)": "dqn_checkpoint",
+    "Q-Learning": "q_table_battery.npz",
+    "SARSA": "sarsa_table.npy",
+    "A2C": "a2c_table.npy",
+    "REINFORCE": "reinforce_table.npy",
 }
 RANDOM_BASELINE = "Random baseline"
 ALL_MODELS = [*MODEL_FILES, RANDOM_BASELINE]
@@ -949,61 +938,9 @@ def render_battery(container, remaining, capacity, heading="Robot battery"):
     )
 
 
-class CampusA2C(nn.Module):
-    """A2C architecture used by the Colab notebook's Part 6 checkpoints."""
-
-    def __init__(self, state_sizes, num_actions, hidden_size):
-        super().__init__()
-        self.state_sizes = tuple(int(x) for x in state_sizes)
-        self.num_actions = int(num_actions)
-        offsets = [0, *np.cumsum(self.state_sizes[:-1]).tolist()]
-        self.register_buffer("offsets", torch.tensor(offsets, dtype=torch.long))
-        width = sum(self.state_sizes)
-        self.trunk = nn.Sequential(
-            nn.Linear(width, hidden_size), nn.ReLU(),
-            nn.Linear(hidden_size, hidden_size), nn.ReLU(),
-        )
-        self.actor = nn.Linear(hidden_size, self.num_actions)
-        self.critic = nn.Linear(hidden_size, 1)
-
-    def forward(self, states):
-        indices = states + self.offsets
-        features = self.offsets.new_zeros(
-            (states.shape[0], sum(self.state_sizes)), dtype=torch.float32
-        )
-        features.scatter_(1, indices, 1.0)
-        hidden = self.trunk(features)
-        return self.actor(hidden), self.critic(hidden).squeeze(-1)
-
-
-class CampusDQN(nn.Module):
-    """DQN architecture used by the Colab notebook's Part 5/6 checkpoints."""
-
-    def __init__(self, state_sizes, num_actions, hidden_size):
-        super().__init__()
-        self.state_sizes = tuple(int(x) for x in state_sizes)
-        self.num_actions = int(num_actions)
-        offsets = [0, *np.cumsum(self.state_sizes[:-1]).tolist()]
-        self.register_buffer("offsets", torch.tensor(offsets, dtype=torch.long))
-        width = sum(self.state_sizes)
-        self.network = nn.Sequential(
-            nn.Linear(width, hidden_size), nn.ReLU(),
-            nn.Linear(hidden_size, hidden_size), nn.ReLU(),
-            nn.Linear(hidden_size, self.num_actions),
-        )
-
-    def forward(self, states):
-        indices = states + self.offsets
-        features = self.offsets.new_zeros(
-            (states.shape[0], sum(self.state_sizes)), dtype=torch.float32
-        )
-        features.scatter_(1, indices, 1.0)
-        return self.network(features)
-
-
 @st.cache_resource(show_spinner=False)
-def load_numpy_model(path, modified_ns):
-    """Cache a numeric Q-table until its file is replaced."""
+def load_table(path, modified_ns):
+    """Cache a model until its file is replaced."""
     loaded = np.load(path, allow_pickle=False)
     if isinstance(loaded, np.lib.npyio.NpzFile):
         with loaded:
@@ -1011,101 +948,37 @@ def load_numpy_model(path, modified_ns):
     return loaded
 
 
-@st.cache_resource(show_spinner=False)
-def load_sarsa_model(path, modified_ns):
-    """Load the SARSA checkpoint saved by the Colab notebook."""
-    with open(path, "rb") as file:
-        checkpoint = pickle.load(file)
-    if not isinstance(checkpoint, dict) or not isinstance(checkpoint.get("q"), dict):
-        raise ValueError("SARSA checkpoint must contain a dictionary under key 'q'.")
-    return {"kind": "sarsa", "q": checkpoint["q"]}
-
-
-@st.cache_resource(show_spinner=False)
-def load_neural_model(path, modified_ns, model_type):
-    """Rebuild a Colab A2C/DQN network from its saved state and metadata."""
-    try:
-        checkpoint = torch.load(path, map_location="cpu", weights_only=True)
-    except TypeError:  # Support PyTorch versions without weights_only.
-        checkpoint = torch.load(path, map_location="cpu")
-    if not isinstance(checkpoint, dict) or "model_state" not in checkpoint:
-        raise ValueError("Checkpoint is missing the Colab 'model_state' entry.")
-    try:
-        state_sizes = tuple(int(x) for x in checkpoint["state_sizes"])
-        num_actions = int(checkpoint["num_actions"])
-        hidden_size = int(checkpoint["config"]["hidden_size"])
-        if model_type == "a2c_checkpoint":
-            network = CampusA2C(state_sizes, num_actions, hidden_size)
-        else:
-            network = CampusDQN(state_sizes, num_actions, hidden_size)
-        network.load_state_dict(checkpoint["model_state"])
-        network.eval()
-        return {"kind": model_type, "network": network, "state_sizes": state_sizes,
-                "num_actions": num_actions}
-    except (KeyError, TypeError, ValueError, RuntimeError) as exc:
-        raise ValueError(f"Checkpoint metadata or network weights are incompatible: {exc}") from exc
-
-
 def model_table(model, env):
-    """Load the selected table or neural policy; kept as a wrapper for existing app flow."""
     if model == RANDOM_BASELINE:
         return None
 
     path = BASE_DIR / MODEL_FILES[model]
-    if not path.is_file():
-        raise ValueError(f"Place {path.name} next to app.py, or select Random baseline.")
-    model_type = MODEL_TYPES[model]
     try:
-        if model_type == "q_table":
-            policy = load_numpy_model(str(path), path.stat().st_mtime_ns)
-            expected_shape = tuple(int(space.n) for space in env.observation_space.spaces) + (
-                int(env.action_space.n),
-            )
-            if policy.shape != expected_shape or policy.dtype.kind not in "fiu":
-                raise ValueError(
-                    f"{path.name} must contain a numeric Q-table of shape {expected_shape}; "
-                    f"found {policy.shape} ({policy.dtype})."
-                )
-            return policy
-        if model_type == "sarsa_pickle":
-            policy = load_sarsa_model(str(path), path.stat().st_mtime_ns)
-            policy["num_actions"] = int(env.action_space.n)
-            return policy
-
-        policy = load_neural_model(str(path), path.stat().st_mtime_ns, model_type)
-        expected_state_sizes = tuple(int(space.n) for space in env.observation_space.spaces)
-        if policy["state_sizes"] != expected_state_sizes or policy["num_actions"] != int(env.action_space.n):
-            raise ValueError(
-                f"{path.name} was trained for state sizes {policy['state_sizes']} and "
-                f"{policy['num_actions']} actions, but this environment uses "
-                f"{expected_state_sizes} and {env.action_space.n} actions."
-            )
-        return policy
+        table = load_table(str(path), path.stat().st_mtime_ns)
+    except FileNotFoundError:
+        raise ValueError(f"Place {path.name} next to app.py, or select Random baseline.") from None
     except (OSError, ValueError, KeyError, EOFError, BadZipFile) as exc:
         raise ValueError(f"Could not load {path.name}: {exc}") from exc
 
+    shape = tuple(int(space.n) for space in env.observation_space.spaces) + (
+        int(env.action_space.n),
+    )
+    if table.shape != shape or table.dtype.kind not in "fiu":
+        raise ValueError(
+            f"{path.name} must contain a numeric table of shape {shape}. "
+            f"Found {table.shape} ({table.dtype}). Use a model trained with this battery environment."
+        )
+    return table
 
-def choose_action(env, state, policy, rng):
-    """Choose a legal action using the selected model's native representation."""
+
+def choose_action(env, state, table, rng):
     valid = env.valid_actions(state[0])
-    if policy is None:
+    if table is None:
         return rng.choice(valid)
-
-    if isinstance(policy, np.ndarray):
-        scores = policy[state][valid]
-    elif policy["kind"] == "sarsa":
-        row = policy["q"].get(tuple(int(x) for x in state))
-        scores = (np.zeros(policy["num_actions"], dtype=np.float32) if row is None else np.asarray(row))[valid]
-    else:
-        network = policy["network"]
-        observation = torch.as_tensor([state], dtype=torch.long)
-        with torch.inference_mode():
-            output = network(observation)
-            scores = (output[0][0] if policy["kind"] == "a2c_checkpoint" else output[0]).numpy()[valid]
-
-    best = np.flatnonzero(scores == np.max(scores))
+    values = table[state][valid]
+    best = np.flatnonzero(values == values.max())
     if best.size == 0:
-        raise ValueError("The policy contains no valid action scores for this state.")
+        raise ValueError("The policy contains invalid scores for this state.")
     return valid[int(rng.choice(best.tolist()))]
 
 
