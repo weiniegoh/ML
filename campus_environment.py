@@ -1100,7 +1100,7 @@ def make_env():
         max_steps=80,
         obstacle_mode=OBSTACLE_MODE,
         contact_mode=CONTACT_MODE,
-        allow_sidestep=False,
+        allow_sidestep=True,
         battery_capacity=25,
     )
     env.set_observation_mode("tabular")
