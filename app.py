@@ -324,7 +324,7 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
 }
 .hero-mascot-backdrop {
     position: absolute;
-    right: -12%;
+    right: -10%;
     top: -65%;
     bottom: -65%;
     width: 58%;
