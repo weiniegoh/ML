@@ -952,7 +952,7 @@ def render_receipt_card(
     *,
     title,
     subtitle,
-    order_id,
+    order_id="",
     food,
     price,
     pickup,
@@ -965,7 +965,7 @@ def render_receipt_card(
     logo_uri=None,
     is_success=True,
 ):
-    """Thermal POS printer animation: waits 3s then prints out a detailed delivery receipt."""
+    """Thermal POS printer animation: waits 1.5s then prints out a detailed delivery receipt."""
     pct = max(0, min(100, int(round(100 * battery / max(1, capacity)))))
     if pct <= 20:
         bat_color, bat_status = "#b42318", "Critical"
@@ -981,7 +981,7 @@ def render_receipt_card(
     robot_html = ""
     if logo_uri:
         robot_html = (
-            f'<div class="rcpt-robot-badge">'
+            f'<div class="rcpt-robot-only">'
             f'<img src="{logo_uri}" alt="TARCEats Robot"/>'
             f'</div>'
         )
@@ -997,6 +997,37 @@ def render_receipt_card(
     st.markdown(
         f"""
         <style>
+        /* Turn the dialog primary button into the app's teal-green style */
+        [data-testid="stDialog"] [data-testid="stBaseButton-primary"],
+        [role="dialog"] [data-testid="stBaseButton-primary"],
+        .st-key-cmp_success_summary button,
+        .st-key-success_summary button {{
+            background: linear-gradient(180deg, #0b8a7d 0%, #076c62 100%) !important;
+            border: 1px solid #076c62 !important;
+            border-bottom: 3px solid #044a43 !important;
+            color: #ffffff !important;
+            border-radius: 11px !important;
+            font-weight: 700 !important;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.24), 0 4px 10px rgba(7, 92, 84, 0.22) !important;
+            transition: transform .08s ease, box-shadow .12s ease !important;
+        }}
+        [data-testid="stDialog"] [data-testid="stBaseButton-primary"]:hover,
+        [role="dialog"] [data-testid="stBaseButton-primary"]:hover,
+        .st-key-cmp_success_summary button:hover,
+        .st-key-success_summary button:hover {{
+            background: linear-gradient(180deg, #0d998b 0%, #07756a 100%) !important;
+            border-color: #076c62 !important;
+            border-bottom-color: #044a43 !important;
+            transform: translateY(-1px) !important;
+        }}
+        [data-testid="stDialog"] [data-testid="stBaseButton-primary"]:active,
+        [role="dialog"] [data-testid="stBaseButton-primary"]:active,
+        .st-key-cmp_success_summary button:active,
+        .st-key-success_summary button:active {{
+            transform: translateY(1.5px) !important;
+            border-bottom-width: 1px !important;
+        }}
+
         .pos-scene {{
             position: relative;
             padding: 4px 0 8px;
@@ -1007,7 +1038,7 @@ def render_receipt_card(
             border: 1px solid #2b5466;
             border-bottom: 4px solid #08151d;
             border-radius: 16px 16px 12px 12px;
-            padding: 14px 16px 12px;
+            padding: 13px 16px 12px;
             color: #e6f4f1;
             box-shadow: 0 10px 24px rgba(14, 36, 48, 0.24);
             position: relative;
@@ -1017,7 +1048,7 @@ def render_receipt_card(
             display: flex;
             align-items: center;
             justify-content: space-between;
-            margin-bottom: 10px;
+            margin-bottom: 11px;
         }}
         .pos-brand {{
             font-size: 0.78rem;
@@ -1039,23 +1070,11 @@ def render_receipt_card(
             border-radius: 50%;
             background: #34d399;
             box-shadow: 0 0 8px #34d399;
-            animation: posLedBlink 0.75s ease-in-out 4;
+            animation: posLedBlink 0.5s ease-in-out 3;
         }}
         @keyframes posLedBlink {{
             0%, 100% {{ opacity: 1; }}
             50% {{ opacity: 0.25; }}
-        }}
-        .pos-screen {{
-            background: #091820;
-            border: 1px solid #214554;
-            border-radius: 8px;
-            padding: 7px 10px;
-            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-            font-size: 0.76rem;
-            color: #6ee7b7;
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 10px;
         }}
         .pos-slot {{
             height: 9px;
@@ -1081,7 +1100,7 @@ def render_receipt_card(
             position: relative;
             transform: translateY(-102%);
             opacity: 0;
-            animation: printReceiptOut 1.6s cubic-bezier(0.22, 1, 0.36, 1) 3.0s forwards;
+            animation: printReceiptOut 1.3s cubic-bezier(0.22, 1, 0.36, 1) 1.5s forwards;
         }}
         .rcpt-paper::after {{
             content: "";
@@ -1128,23 +1147,27 @@ def render_receipt_card(
             font-size: 0.78rem;
             color: #536b78;
         }}
-        .rcpt-robot-badge {{
+        /* Clean robot only: no box, no border, strictly clipped so zero text peeks out */
+        .rcpt-robot-only {{
             width: 58px;
-            height: 58px;
+            height: 68px;
             flex: none;
-            overflow: hidden;
-            border-radius: 12px;
-            background: #f2faf8;
-            border: 1px solid #d5e8e4;
             position: relative;
+            overflow: hidden;
+            background: transparent;
+            border: none;
         }}
-        .rcpt-robot-badge img {{
+        .rcpt-robot-only img {{
             position: absolute;
-            height: 100%;
+            height: 82px;
             width: auto;
-            left: 3px;
-            top: 0;
             max-width: none;
+            top: 50%;
+            left: -20px;
+            transform: translateY(-50%);
+            clip-path: inset(0 71.5% 0 0);
+            pointer-events: none;
+            user-select: none;
         }}
         .rcpt-section {{
             padding: 10px 0;
@@ -1225,10 +1248,6 @@ def render_receipt_card(
                     <span class="pos-brand">TARCEATS POS · THERMAL</span>
                     <span class="pos-status"><span class="pos-led"></span>PRINTING RECEIPT...</span>
                 </div>
-                <div class="pos-screen">
-                    <span>{escape(order_id)}</span>
-                    <span>READY (3s)</span>
-                </div>
                 <div class="pos-slot"></div>
             </div>
             <div class="rcpt-tray">
@@ -1287,7 +1306,6 @@ def render_receipt_card(
         """,
         unsafe_allow_html=True,
     )
-
 
 class CampusA2C(nn.Module):
     """A2C architecture used by the Colab notebook's Part 6 checkpoints."""
