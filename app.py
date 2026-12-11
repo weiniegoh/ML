@@ -351,34 +351,115 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
 .hero.has-mascot {
     padding-right: clamp(1.25rem, 2.5vw, 2.2rem);
 }
+/* Hero Banner 右侧白色机器人（Foodpanda 底边探出 + 鼠标招手动画） */
+.hero.has-mascot {
+    min-height: 198px;
+    padding-right: clamp(1.25rem, 23vw, 275px);
+}
+.hero-mascot-backdrop {
+    position: absolute;
+    right: -3.5rem;
+    top: -18%;
+    bottom: -18%;
+    width: clamp(230px, 34vw, 390px);
+    border-radius: 50% 0 0 50% / 55% 0 0 55%;
+    background: radial-gradient(circle at 55% 58%, rgba(156, 229, 215, 0.20) 0%, rgba(156, 229, 215, 0.06) 62%, transparent 100%);
+    border-left: 1px solid rgba(156, 229, 215, 0.16);
+    pointer-events: none;
+    z-index: 0;
+    transition: transform .5s cubic-bezier(.22, 1, .36, 1), opacity .35s ease;
+}
+.hero:hover .hero-mascot-backdrop {
+    transform: translateX(-6px) scale(1.03);
+}
 .hero-mascot {
-    position: relative;
-    flex: none;
-    width: clamp(130px, 15vw, 185px);
+    position: absolute;
+    right: clamp(1.6rem, 5vw, 4.4rem);
+    bottom: -7px;
+    z-index: 2;
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    margin: -0.75rem 0 -1.25rem auto;
+    cursor: pointer;
+    user-select: none;
+}
+.hero-robot-stage {
+    position: relative;
+    display: inline-block;
+    height: clamp(152px, 16vw, 192px);
+    transform-origin: 50% 100%;
+    filter: drop-shadow(0 8px 18px rgba(4, 22, 28, 0.36));
+}
+.hero-robot-layer {
+    display: block;
+    height: 100%;
+    width: auto;
     pointer-events: none;
     user-select: none;
-    z-index: 1;
 }
-.hero-mascot img {
+/* 身体层：保留完整身体与脚，只让出左侧挥手区域 */
+.hero-robot-body {
+    clip-path: polygon(
+        0% 0%, 100% 0%, 100% 100%, 0% 100%,
+        0% 67%, 22.8% 67%, 21.8% 58%, 20.6% 54%, 20.6% 27%, 0% 27%
+    );
+}
+/* 挥手手臂 + 黄色闪光层：围绕肩膀关节旋转招手 */
+.hero-robot-arm {
+    position: absolute;
+    inset: 0;
     width: 100%;
-    height: auto;
-    max-height: 170px;
-    object-fit: contain;
-    display: block;
-    filter: drop-shadow(0 10px 18px rgba(4, 22, 28, 0.36));
-    transition: transform .4s cubic-bezier(.22, 1, .36, 1);
+    height: 100%;
+    clip-path: polygon(
+        0% 27%, 20.6% 27%, 20.6% 54%, 21.8% 58%, 24.2% 65%, 23.2% 67%, 0% 67%
+    );
+    transform-origin: 23.5% 62%;
 }
-.hero:hover .hero-mascot img {
-    transform: translateY(-6px) rotate(-3deg) scale(1.04);
+
+/* 鼠标碰到横幅或机器人时触发：脚贴底边微晃 + 左手招手 */
+.hero:hover .hero-robot-arm,
+.hero-mascot:hover .hero-robot-arm {
+    animation: robotHandWave 0.9s ease-in-out infinite;
 }
-@media (max-width: 640px) {
+.hero:hover .hero-robot-stage,
+.hero-mascot:hover .hero-robot-stage {
+    animation: robotBodySway 0.9s ease-in-out infinite;
+}
+
+@keyframes robotHandWave {
+    0%   { transform: rotate(0deg); }
+    18%  { transform: rotate(-16deg); }
+    38%  { transform: rotate(11deg); }
+    58%  { transform: rotate(-14deg); }
+    78%  { transform: rotate(9deg); }
+    100% { transform: rotate(0deg); }
+}
+@keyframes robotBodySway {
+    0%, 100% { transform: rotate(0deg) scaleY(1); }
+    25%      { transform: rotate(1.6deg) scaleY(1.025); }
+    65%      { transform: rotate(-1.4deg) scaleY(1.01); }
+}
+
+@media (max-width: 720px) {
+    .hero.has-mascot {
+        min-height: 0;
+        padding-right: clamp(1.25rem, 2.5vw, 1.95rem);
+        padding-bottom: 0;
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .hero-mascot-backdrop {
+        display: none;
+    }
     .hero-mascot {
-        width: 110px;
-        margin: -0.25rem auto -0.95rem;
+        position: relative;
+        right: auto;
+        bottom: -6px;
+        align-self: flex-end;
+        margin-top: .35rem;
+    }
+    .hero-robot-stage {
+        height: 142px;
     }
 }
 .stepper-wrap {
@@ -1140,7 +1221,12 @@ def clear_all_models():
 def hero(title, description, tag=None, mascot_uri=None):
     badge = f'<span class="hero-tag">{escape(tag)}</span>' if tag else '<span class="hero-tag">RL Autonomous Navigation</span>'
     mascot_html = (
-        f'<div class="hero-mascot"><img src="{mascot_uri}" alt="TARCEats Delivery Robot"/></div>'
+        f'<div class="hero-mascot-backdrop" aria-hidden="true"></div>'
+        f'<div class="hero-mascot" aria-hidden="true">'
+        f'<div class="hero-robot-stage">'
+        f'<img class="hero-robot-layer hero-robot-body" src="{mascot_uri}" alt="TARCEats Delivery Robot"/>'
+        f'<img class="hero-robot-layer hero-robot-arm" src="{mascot_uri}" alt=""/>'
+        f'</div></div>'
         if mascot_uri else ""
     )
     extra_cls = " has-mascot" if mascot_uri else ""
