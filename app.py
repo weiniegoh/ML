@@ -292,92 +292,65 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
     letter-spacing:.04em;
     padding:.18rem .2rem;
 }
+
+/* Foodpanda-inspired Soft Mint Hero Banner with Curved Lighter Right Zone */
 .hero {
     position:relative;overflow:hidden;isolation:isolate;margin:.5rem 0 .85rem;
-    padding:clamp(1.25rem,2.5vw,1.95rem);
-    border-radius:20px;background:linear-gradient(112deg,#0f2b38 0%,#104d4c 65%,#13635f 100%);
-    border:1px solid rgba(156,229,215,.22);
-    border-bottom:4px solid #082029;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.18), 0 12px 28px rgba(14, 42, 52, .18);
-    color:#fff;
+    padding:clamp(1.3rem,2.6vw,2.05rem);
+    border-radius:20px;
+    background:linear-gradient(112deg, #d2eee8 0%, #c6e9e1 100%);
+    border:1px solid #b5ded5;
+    border-bottom:4px solid #96cbc0;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.78), 0 10px 24px rgba(14, 42, 52, .08);
+    color:#142c3c;
     display:flex;align-items:center;justify-content:space-between;gap:1.5rem;flex-wrap:wrap;
     transition:transform .32s cubic-bezier(.22,1,.36,1), box-shadow .32s ease, border-color .32s ease;
 }
 .hero:hover {
-    transform:translateY(-3px);
-    border-color:rgba(156,229,215,.5);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.28), 0 18px 36px rgba(11, 56, 58, .28);
+    transform:translateY(-2px);
+    border-color:#8cc8bc;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85), 0 16px 32px rgba(8, 120, 109, .14);
 }
-.hero::before,.hero::after {
-    content:"";position:absolute;z-index:-1;border:1.5px solid rgba(156,229,215,.26);border-radius:50%;
-    pointer-events:none;
-    transition:transform .65s cubic-bezier(.22,1,.36,1), border-color .45s ease;
-}
-.hero::before {width:23rem;height:23rem;right:-6rem;top:-12rem;}
-.hero::after {width:31rem;height:31rem;right:-8.5rem;top:-14.5rem;}
-.hero:hover::before {
-    transform:scale(1.1) translate(-10px, 6px);
-    border-color:rgba(156,229,215,.55);
-}
-.hero:hover::after {
-    transform:scale(1.06) translate(-6px, 4px);
-    border-color:rgba(156,229,215,.38);
-}
-.hero-copy {flex:1;min-width:260px;}
+.hero-copy {flex:1;min-width:260px;position:relative;z-index:2;}
 .hero h1 {
-    margin:.32rem 0 .32rem;padding:0;color:#fff!important;
-    font-weight:760;font-size:clamp(1.75rem,3.6vw,2.65rem);line-height:1.1;letter-spacing:-.04em;
+    margin:.34rem 0 .32rem;padding:0;color:#102a38!important;
+    font-weight:800;font-size:clamp(1.75rem,3.6vw,2.65rem);line-height:1.1;letter-spacing:-.04em;
 }
-.hero p {margin:0;color:#d5ebe8;max-width:56ch;font-size:.95rem;line-height:1.5;}
+.hero p {margin:0;color:#355361;max-width:52ch;font-size:.95rem;line-height:1.52;font-weight:500;}
 .hero-tag {
-    display:inline-block;padding:.24rem .68rem;border-radius:999px;
-    background:rgba(255,255,255,.08);border:1px solid rgba(145,212,197,.45);
-    color:#e6f7f3;font-size:.73rem;font-weight:650;letter-spacing:.02em;
+    display:inline-block;padding:.24rem .72rem;border-radius:999px;
+    background:#08786d;border:1px solid #06635a;
+    color:#ffffff;font-size:.73rem;font-weight:700;letter-spacing:.02em;
+    box-shadow:0 3px 8px rgba(8, 120, 109, .22);
 }
 
-/* Horizontal 1 — 2 — 3 Progress Stepper */
-/* Horizontal 1 — 2 — 3 Progress Stepper (无外框版) */
-.stepper-card {
-    background: transparent;
-    border: none;
-    border-bottom: none;
-    border-radius: 0;
-    padding: .35rem 1.25rem .65rem;
-    margin: 0 0 .55rem;
-    box-shadow: none;
-}
-
-/* Hero Banner 右侧白色机器人（Foodpanda 风格排布） */
+/* Hero Banner 右侧白色机器人（Foodpanda 弧形浅绿区 + 脚贴底边 + 悬停左右摇摆） */
 .hero.has-mascot {
-    padding-right: clamp(1.25rem, 2.5vw, 2.2rem);
-}
-/* Hero Banner 右侧白色机器人（Foodpanda 底边探出 + 鼠标招手动画） */
-/* Hero Banner 右侧白色机器人（脚贴底边 + 鼠标移上去整体左右摇摆） */
-.hero.has-mascot {
-    min-height: 210px;
-    padding-right: clamp(1.25rem, 24vw, 290px);
+    min-height: 208px;
+    padding-right: clamp(1.25rem, 27vw, 340px);
 }
 .hero-mascot-backdrop {
     position: absolute;
-    right: -3.5rem;
-    top: -18%;
-    bottom: -18%;
-    width: clamp(240px, 34vw, 400px);
-    border-radius: 50% 0 0 50% / 55% 0 0 55%;
-    background: radial-gradient(circle at 55% 60%, rgba(156, 229, 215, 0.20) 0%, rgba(156, 229, 215, 0.06) 62%, transparent 100%);
-    border-left: 1px solid rgba(156, 229, 215, 0.16);
+    right: -12%;
+    top: -65%;
+    bottom: -65%;
+    width: 58%;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #f3fcfa 0%, #e7f8f4 100%);
+    border-left: 2.5px solid rgba(255, 255, 255, 0.92);
+    box-shadow: inset 12px 0 28px rgba(8, 120, 109, 0.04);
     pointer-events: none;
-    z-index: 0;
-    transition: transform .5s cubic-bezier(.22, 1, .36, 1);
+    z-index: 1;
+    transition: transform .55s cubic-bezier(.22, 1, .36, 1);
 }
 .hero:hover .hero-mascot-backdrop {
-    transform: translateX(-6px) scale(1.03);
+    transform: translateX(-8px) scale(1.02);
 }
 .hero-mascot {
     position: absolute;
-    right: clamp(1.6rem, 5vw, 4.2rem);
-    bottom: -10px;
-    z-index: 2;
+    right: clamp(2.2rem, 8.5vw, 7.2rem);
+    bottom: -5px;
+    z-index: 3;
     display: flex;
     align-items: flex-end;
     justify-content: center;
@@ -386,11 +359,11 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
 }
 .hero-robot-img {
     display: block;
-    height: clamp(172px, 18vw, 206px);
+    height: clamp(168px, 17.5vw, 198px);
     width: auto;
     object-fit: contain;
     transform-origin: 50% 100%;
-    filter: drop-shadow(0 8px 18px rgba(4, 22, 28, 0.36));
+    filter: drop-shadow(0 8px 16px rgba(16, 42, 56, 0.14));
     transition: transform .3s ease;
     pointer-events: none;
     user-select: none;
@@ -419,18 +392,32 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
         align-items: flex-start;
     }
     .hero-mascot-backdrop {
-        display: none;
+        width: 115%;
+        right: -35%;
+        top: 38%;
+        bottom: -55%;
     }
     .hero-mascot {
         position: relative;
         right: auto;
-        bottom: -8px;
+        bottom: -5px;
         align-self: flex-end;
         margin-top: .35rem;
     }
     .hero-robot-img {
-        height: 152px;
+        height: 148px;
     }
+}
+
+/* Horizontal 1 — 2 — 3 Progress Stepper (无外框版) */
+.stepper-card {
+    background: transparent;
+    border: none;
+    border-bottom: none;
+    border-radius: 0;
+    padding: .35rem 1.25rem .65rem;
+    margin: 0 0 .55rem;
+    box-shadow: none;
 }
 .stepper-wrap {
     position: relative;
@@ -941,6 +928,7 @@ def get_logo_uri():
                     return _encode_image_file(str(candidate), candidate.stat().st_mtime_ns)
     return None
 
+
 @st.cache_data(show_spinner=False)
 def _encode_robot_cutout(path_str, modified_ns):
     """Auto-remove outer white background and tightly crop to opaque pixels."""
@@ -992,6 +980,23 @@ def _encode_robot_cutout(path_str, modified_ns):
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+def get_hero_robot_uri():
+    """Find hero_robot.png (or any robot image) next to app.py or inside images/assets."""
+    allowed_exts = {".png", ".jpg", ".jpeg", ".webp"}
+    search_dirs = (BASE_DIR, BASE_DIR / "assets", BASE_DIR / "images", FOOD_IMAGE_DIR)
+    for key in ("herorobot", "robot", "挥手送货机器人"):
+        for folder in search_dirs:
+            if not folder.is_dir():
+                continue
+            for candidate in sorted(folder.iterdir()):
+                if not candidate.is_file() or candidate.suffix.lower() not in allowed_exts:
+                    continue
+                stem = _normalize_name(candidate.name.split(".")[0])
+                if key in stem and "tarceats" not in stem:
+                    return _encode_robot_cutout(str(candidate), candidate.stat().st_mtime_ns)
+    return None
 
 
 def render_splash_intro(logo_uri):
@@ -1190,6 +1195,7 @@ def hero(title, description, tag=None, mascot_uri=None):
         f'</div>',
         unsafe_allow_html=True,
     )
+
 
 def section_heading(container, title, aside="", step=None):
     step_html = f'<span class="step-badge-inline">{escape(step)}</span>' if step else ""
@@ -2872,7 +2878,7 @@ elif page == "tracking":
                 st.stop()
             st.session_state.campus_result = result
 
-        hero("Track Your Delivery", f'{order["food"]} · {model}', order_id, mascot_uri=hero_robot_uri,)
+        hero("Track Your Delivery", f'{order["food"]} · {model}', order_id, mascot_uri=hero_robot_uri)
         route_strip(
             st, env.node_names[start], env.node_names[target],
             extra=f'{result["weather"]} · {result["time_of_day"]}',
@@ -3012,7 +3018,7 @@ elif page == "summary":
         model = mission["model"]
         order_id = f"Order CD-{mission['seed']:08X}"
 
-        hero("Delivery Summary", f'{order["food"]} · {model}', order_id)
+        hero("Delivery Summary", f'{order["food"]} · {model}', order_id, mascot_uri=hero_robot_uri)
         result_callout(result)
 
         a, b, c, d = st.columns(4)
