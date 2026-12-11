@@ -36,7 +36,7 @@ from campus_player import (
 MODEL_FILES = {
     "Q-Learning (Baseline)": "qlearn_seed_42.npz",
     "SARSA (Baseline)": "sarsa_seed_42.pkl",
-    "A2C (Refined)": "tuned_a2c_seed_42.pt",
+    "A2C (Refined)": "tuned_a2c_seed_43.pt",
     "DQN (Refined)": "tuned_dqn_seed_42.pt",
 }
 MODEL_TYPES = {
