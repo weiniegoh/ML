@@ -352,7 +352,7 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
 }
 .hero-robot-img {
     display: block;
-    height: clamp(168px, 17.5vw, 198px);
+    height: clamp(168px, 17.5vw, 210px);
     width: auto;
     object-fit: contain;
     transform-origin: 50% 100%;
