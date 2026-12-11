@@ -2240,25 +2240,171 @@ for column, (label, name, disabled) in zip(st.columns(3), (
         key=f"campus_nav_{name}", use_container_width=True,
     )
 
-
 # ==============================================================================================
-# PAGE 1: ORDER (Split Route+Map Studio → Canteen Menu → AI Agent & Checkout Dock)
+# PAGE 1: ORDER (Progress Stepper → Split Route+Map → Taller Menu Cards → Dispatch RL Model)
 # ==============================================================================================
 if page == "order":
-    hero(
-        "Order Campus Delivery",
-        "Pick your canteen and drop-off point, choose a meal, and dispatch a single RL agent or compare multiple models side by side.",
-    )
+    st.session_state.setdefault("order_step", 1)
+
+    def _advance_order_step(step_num):
+        st.session_state.order_step = max(st.session_state.get("order_step", 1), step_num)
+
+    def _pick_food_and_advance(item_name):
+        st.session_state.selected_food = item_name
+        st.session_state.order_step = 3
+
+    cur_step = st.session_state.get("order_step", 1)
+    fill_pct = {1: 0, 2: 50, 3: 100}.get(cur_step, 0)
+
+    def _step_cls(idx):
+        if cur_step > idx:
+            return "done"
+        if cur_step == idx:
+            return "active"
+        return "pending"
+
+    def _step_icon(idx):
+        return "✓" if cur_step > idx else str(idx)
 
     st.markdown(
-        '<div class="order-steps-strip">'
-        '<div class="order-step-pill"><span class="step-num">1</span>'
-        '<div class="step-meta"><strong>Set Route & Conditions</strong><span>Live map updates as you pick</span></div></div>'
-        '<div class="order-step-pill"><span class="step-num">2</span>'
-        '<div class="step-meta"><strong>Choose Your Meal</strong><span>Tap any canteen dish card</span></div></div>'
-        '<div class="order-step-pill"><span class="step-num">3</span>'
-        '<div class="step-meta"><strong>Dispatch AI Agent</strong><span>Single run or live model race</span></div></div>'
-        '</div>',
+        """
+        <style>
+        /* Horizontal 1 — 2 — 3 Progress Stepper */
+        .stepper-card {
+            background: linear-gradient(180deg, #ffffff 0%, #f8fbfb 100%);
+            border: 1px solid #cfe0de;
+            border-bottom: 4px solid #b8d1ce;
+            border-radius: 18px;
+            padding: 1.05rem 1.25rem .95rem;
+            margin: 0 0 .95rem;
+            box-shadow: inset 0 1px 0 #ffffff, 0 8px 20px rgba(20, 44, 60, 0.07);
+        }
+        .stepper-wrap {
+            position: relative;
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            align-items: start;
+        }
+        /* Background rail connecting node 1 center (16.66%) to node 3 center (83.33%) */
+        .stepper-rail {
+            position: absolute;
+            top: 19px;
+            left: 16.666%;
+            width: 66.666%;
+            height: 4px;
+            background: #dce8e6;
+            border-radius: 999px;
+            overflow: hidden;
+            z-index: 1;
+        }
+        .stepper-rail-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #08786d 0%, #0b8a7d 100%);
+            border-radius: 999px;
+            transition: width .45s cubic-bezier(.22, 1, .36, 1);
+        }
+        .stepper-node {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            padding: 0 .4rem;
+        }
+        .stepper-dot {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: grid;
+            place-content: center;
+            font-size: .92rem;
+            font-weight: 800;
+            transition: all .3s ease;
+        }
+        .stepper-node.done .stepper-dot {
+            background: linear-gradient(180deg, #0b8a7d 0%, #076c62 100%);
+            color: #ffffff;
+            border: 2.5px solid #076c62;
+            box-shadow: 0 4px 10px rgba(8, 120, 109, 0.28);
+        }
+        .stepper-node.active .stepper-dot {
+            background: #ffffff;
+            color: #08786d;
+            border: 3px solid #08786d;
+            box-shadow: 0 0 0 5px rgba(8, 120, 109, 0.16), 0 4px 10px rgba(8, 120, 109, 0.18);
+        }
+        .stepper-node.pending .stepper-dot {
+            background: #f2f7f6;
+            color: #7c939e;
+            border: 2px solid #cbdcd9;
+        }
+        .stepper-title {
+            margin-top: .5rem;
+            font-size: .85rem;
+            font-weight: 760;
+            line-height: 1.25;
+        }
+        .stepper-node.done .stepper-title,
+        .stepper-node.active .stepper-title {
+            color: #142c3c;
+        }
+        .stepper-node.pending .stepper-title {
+            color: #7c939e;
+        }
+        .stepper-sub {
+            margin-top: 2px;
+            font-size: .73rem;
+            color: #536b78;
+            line-height: 1.25;
+        }
+        .stepper-node.pending .stepper-sub {
+            color: #8fa3ad;
+        }
+
+        /* Slightly taller rectangular menu photos */
+        .menu-thumb-wrap {
+            aspect-ratio: 4 / 5 !important;
+        }
+
+        @media (max-width: 640px) {
+            .stepper-card { padding: .85rem .5rem; }
+            .stepper-dot { width: 34px; height: 34px; font-size: .82rem; }
+            .stepper-rail { top: 16px; }
+            .stepper-title { font-size: .76rem; }
+            .stepper-sub { display: none; }
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    hero(
+        "Order Campus Delivery",
+        "Pick your canteen and drop-off point, choose a meal, and dispatch a single RL model or compare multiple models side by side.",
+    )
+
+    # Interactive 1 — 2 — 3 Progress Stepper
+    st.markdown(
+        f'<div class="stepper-card">'
+        f'<div class="stepper-wrap">'
+        f'<div class="stepper-rail"><div class="stepper-rail-fill" style="width:{fill_pct}%;"></div></div>'
+        f'<div class="stepper-node {_step_cls(1)}">'
+        f'<div class="stepper-dot">{_step_icon(1)}</div>'
+        f'<div class="stepper-title">Set Route &amp; Conditions</div>'
+        f'<div class="stepper-sub">Live map updates as you pick</div>'
+        f'</div>'
+        f'<div class="stepper-node {_step_cls(2)}">'
+        f'<div class="stepper-dot">{_step_icon(2)}</div>'
+        f'<div class="stepper-title">Choose Your Meal</div>'
+        f'<div class="stepper-sub">Tap any canteen dish card</div>'
+        f'</div>'
+        f'<div class="stepper-node {_step_cls(3)}">'
+        f'<div class="stepper-dot">{_step_icon(3)}</div>'
+        f'<div class="stepper-title">Dispatch RL Model</div>'
+        f'<div class="stepper-sub">Single run or live model race</div>'
+        f'</div>'
+        f'</div></div>',
         unsafe_allow_html=True,
     )
 
@@ -2284,6 +2430,8 @@ if page == "order":
                     format_func=env.node_names.__getitem__,
                     label_visibility="collapsed",
                     key="order_pickup_select",
+                    on_change=_advance_order_step,
+                    args=(2,),
                 )
 
             dot_col, div_col = st.columns([0.11, 0.89], vertical_alignment="center")
@@ -2313,13 +2461,27 @@ if page == "order":
                     format_func=env.node_names.__getitem__,
                     label_visibility="collapsed",
                     key="order_target_select",
+                    on_change=_advance_order_step,
+                    args=(2,),
                 )
 
             st.markdown('<div class="soft-divider"></div>', unsafe_allow_html=True)
             section_heading(st, "Campus Conditions", "Weather & traffic")
             w_col, t_col = st.columns(2, gap="small")
-            weather = w_col.selectbox("Weather", ["Random", "Sunny", "Rainy"])
-            time_of_day = t_col.selectbox("Time of Day", ["Random", "Day", "Evening", "Night"])
+            weather = w_col.selectbox(
+                "Weather",
+                ["Random", "Sunny", "Rainy"],
+                key="order_weather_select",
+                on_change=_advance_order_step,
+                args=(2,),
+            )
+            time_of_day = t_col.selectbox(
+                "Time of Day",
+                ["Random", "Day", "Evening", "Night"],
+                key="order_tod_select",
+                on_change=_advance_order_step,
+                args=(2,),
+            )
 
             st.markdown("<div style='height:.35rem'></div>", unsafe_allow_html=True)
             render_battery(st, env.battery_capacity, env.battery_capacity, "Dispatch Battery")
@@ -2333,7 +2495,7 @@ if page == "order":
             )
             show_map(st, env, start, target, [start], env.node_coords[start], show_robot=True)
 
-    # 2. RESTAURANT MENU CARDS (Click card directly to select — photo, name, price, short details)
+    # 2. RESTAURANT MENU CARDS (Slightly taller rectangular photos)
     canteen_menu = env.food_menus[start]
     if st.session_state.get("selected_food") not in canteen_menu:
         st.session_state.selected_food = canteen_menu[0]
@@ -2379,19 +2541,19 @@ if page == "order":
                     st.button(
                         f"Select {item_name}",
                         key=f"pick_food_{start}_{idx}",
-                        on_click=select_food_item,
+                        on_click=_pick_food_and_advance,
                         args=(item_name,),
                         use_container_width=True,
                     )
 
-    # 3. AI AGENT SELECTION & CHECKOUT DOCK
+    # 3. DISPATCH RL MODEL & CHECKOUT DOCK
     food_price = FOOD_CATALOG.get(food, {}).get("price", 7.00)
     selected_food_uri = get_food_image_uri(food)
 
     with st.container(border=True, key="order_settings_card"):
         section_heading(
             st,
-            "AI Agent & Dispatch Dock",
+            "Dispatch RL Model",
             "Choose navigation mode and send your robot",
             step="STEP 3",
         )
@@ -2403,10 +2565,17 @@ if page == "order":
                 ["Single Model", "Compare Models"],
                 index=0 if mode == "single" else 1,
                 horizontal=True,
+                on_change=_advance_order_step,
+                args=(3,),
             )
 
             if run_mode == "Single Model":
-                model = st.selectbox("Navigation Model", ALL_MODELS)
+                model = st.selectbox(
+                    "Navigation Model",
+                    ALL_MODELS,
+                    on_change=_advance_order_step,
+                    args=(3,),
+                )
                 selected_models = [model]
             else:
                 st.caption("Select models to race under the exact same weather, time of day, and traffic:")
@@ -2419,11 +2588,21 @@ if page == "order":
                 for idx, m in enumerate(ALL_MODELS):
                     avail = model_available(m)
                     lbl = m if avail else f"{m} (missing {MODEL_FILES[m]})"
-                    if chk_cols[idx % 2].checkbox(lbl, key=f"cmp_chk_{m}", disabled=not avail):
+                    if chk_cols[idx % 2].checkbox(
+                        lbl,
+                        key=f"cmp_chk_{m}",
+                        disabled=not avail,
+                        on_change=_advance_order_step,
+                        args=(3,),
+                    ):
                         selected_models.append(m)
 
         with settings_right:
-            mode_chip = selected_models[0] if (run_mode == "Single Model" and selected_models) else f"{len(selected_models)} Models Selected"
+            mode_chip = (
+                selected_models[0]
+                if (run_mode == "Single Model" and selected_models)
+                else f"{len(selected_models)} Models Selected"
+            )
             st.markdown(
                 f'<div class="checkout-dock-card">'
                 f'<div class="checkout-top">'
@@ -2452,7 +2631,7 @@ if page == "order":
                         "Choose Random baseline to try tracking."
                     )
                 st.button(
-                    f"Dispatch Order · {food} (RM {food_price:.2f})",
+                    "Dispatch Order",
                     type="primary",
                     on_click=dispatch_single,
                     args=(start, target, food, weather, time_of_day, selected_models[0], True),
@@ -2464,7 +2643,7 @@ if page == "order":
                 if too_few:
                     st.caption("Select at least 2 available models to run a fair comparison.")
                 st.button(
-                    f"Dispatch Comparison ({len(selected_models)} Models) · RM {food_price:.2f}",
+                    "Dispatch Comparison",
                     type="primary",
                     on_click=dispatch_compare,
                     args=(start, target, food, weather, time_of_day, selected_models, True),
@@ -2472,8 +2651,8 @@ if page == "order":
                     use_container_width=True,
                 )
 
-
-# ==============================================================================================
+#
+==============================================================================================
 # PAGE 2: LIVE TRACKING (Page & Map adapt to Weather + Day / Evening / Night)
 # ==============================================================================================
 elif page == "tracking":
