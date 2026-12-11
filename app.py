@@ -336,14 +336,50 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
 }
 
 /* Horizontal 1 — 2 — 3 Progress Stepper */
+/* Horizontal 1 — 2 — 3 Progress Stepper (无外框版) */
 .stepper-card {
-    background: linear-gradient(180deg, #ffffff 0%, #f8fbfb 100%);
-    border: 1px solid #cfe0de;
-    border-bottom: 4px solid #b8d1ce;
-    border-radius: 18px;
-    padding: 1.05rem 1.25rem .95rem;
-    margin: 0 0 .95rem;
-    box-shadow: inset 0 1px 0 #ffffff, 0 8px 20px rgba(20, 44, 60, 0.07);
+    background: transparent;
+    border: none;
+    border-bottom: none;
+    border-radius: 0;
+    padding: .35rem 1.25rem .65rem;
+    margin: 0 0 .55rem;
+    box-shadow: none;
+}
+
+/* Hero Banner 右侧白色机器人（Foodpanda 风格排布） */
+.hero.has-mascot {
+    padding-right: clamp(1.25rem, 2.5vw, 2.2rem);
+}
+.hero-mascot {
+    position: relative;
+    flex: none;
+    width: clamp(130px, 15vw, 185px);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    margin: -0.75rem 0 -1.25rem auto;
+    pointer-events: none;
+    user-select: none;
+    z-index: 1;
+}
+.hero-mascot img {
+    width: 100%;
+    height: auto;
+    max-height: 170px;
+    object-fit: contain;
+    display: block;
+    filter: drop-shadow(0 10px 18px rgba(4, 22, 28, 0.36));
+    transition: transform .4s cubic-bezier(.22, 1, .36, 1);
+}
+.hero:hover .hero-mascot img {
+    transform: translateY(-6px) rotate(-3deg) scale(1.04);
+}
+@media (max-width: 640px) {
+    .hero-mascot {
+        width: 110px;
+        margin: -0.25rem auto -0.95rem;
+    }
 }
 .stepper-wrap {
     position: relative;
@@ -400,7 +436,7 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
     box-shadow: 0 0 0 5px rgba(8, 120, 109, 0.16), 0 4px 10px rgba(8, 120, 109, 0.18);
 }
 .stepper-node.pending .stepper-dot {
-    background: #f2f7f6;
+    background: #ffffff;
     color: #7c939e;
     border: 2px solid #cbdcd9;
 }
@@ -854,6 +890,73 @@ def get_logo_uri():
                     return _encode_image_file(str(candidate), candidate.stat().st_mtime_ns)
     return None
 
+@st.cache_data(show_spinner=False)
+def _encode_robot_cutout(path_str, modified_ns):
+    """Load robot image, auto-remove outer solid white background if present, and return PNG data URI."""
+    import io
+    from collections import deque
+    from PIL import Image
+
+    img = Image.open(path_str).convert("RGBA")
+    resample = getattr(Image, "Resampling", Image).LANCZOS
+    img.thumbnail((480, 480), resample)
+    w, h = img.size
+    px = img.load()
+
+    def is_bg_white(r, g, b, a):
+        return a < 20 or (r > 228 and g > 228 and b > 228)
+
+    corners = [px[0, 0], px[w - 1, 0], px[0, h - 1], px[w - 1, h - 1]]
+    if any(c[3] > 200 and c[0] > 228 and c[1] > 228 and c[2] > 228 for c in corners):
+        visited = bytearray(w * h)
+        q = deque()
+        for x in range(w):
+            for y in (0, h - 1):
+                idx = y * w + x
+                if not visited[idx] and is_bg_white(*px[x, y]):
+                    visited[idx] = 1
+                    q.append((x, y))
+        for y in range(h):
+            for x in (0, w - 1):
+                idx = y * w + x
+                if not visited[idx] and is_bg_white(*px[x, y]):
+                    visited[idx] = 1
+                    q.append((x, y))
+        while q:
+            cx, cy = q.popleft()
+            px[cx, cy] = (255, 255, 255, 0)
+            for nx, ny in ((cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)):
+                if 0 <= nx < w and 0 <= ny < h:
+                    nidx = ny * w + nx
+                    if not visited[nidx] and is_bg_white(*px[nx, ny]):
+                        visited[nidx] = 1
+                        q.append((nx, ny))
+
+    bbox = img.getbbox()
+    if bbox:
+        img = img.crop(bbox)
+
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+def get_hero_robot_uri():
+    """Find hero_robot.png (or any robot image) next to app.py or inside images/assets."""
+    allowed_exts = {".png", ".jpg", ".jpeg", ".webp"}
+    search_dirs = (BASE_DIR, BASE_DIR / "assets", BASE_DIR / "images", FOOD_IMAGE_DIR)
+    for key in ("herorobot", "robot", "挥手送货机器人"):
+        for folder in search_dirs:
+            if not folder.is_dir():
+                continue
+            for candidate in sorted(folder.iterdir()):
+                if not candidate.is_file() or candidate.suffix.lower() not in allowed_exts:
+                    continue
+                stem = _normalize_name(candidate.name.split(".")[0])
+                if key in stem and "tarceats" not in stem:
+                    return _encode_robot_cutout(str(candidate), candidate.stat().st_mtime_ns)
+    return None
+
 
 def render_splash_intro(logo_uri):
     """One-time TARCEats splash: step-by-step robot walk + pixel-exact fly to top-right logo."""
@@ -1034,15 +1137,20 @@ def clear_all_models():
         st.session_state[f"cmp_chk_{m}"] = False
 
 
-def hero(title, description, tag=None):
+def hero(title, description, tag=None, mascot_uri=None):
     badge = f'<span class="hero-tag">{escape(tag)}</span>' if tag else '<span class="hero-tag">RL Autonomous Navigation</span>'
+    mascot_html = (
+        f'<div class="hero-mascot"><img src="{mascot_uri}" alt="TARCEats Delivery Robot"/></div>'
+        if mascot_uri else ""
+    )
+    extra_cls = " has-mascot" if mascot_uri else ""
     st.markdown(
-        f'<div class="hero">'
+        f'<div class="hero{extra_cls}">'
         f'<div class="hero-copy">{badge}<h1>{escape(title)}</h1><p>{escape(description)}</p></div>'
+        f'{mascot_html}'
         f'</div>',
         unsafe_allow_html=True,
     )
-
 
 def section_heading(container, title, aside="", step=None):
     step_html = f'<span class="step-badge-inline">{escape(step)}</span>' if step else ""
@@ -2273,6 +2381,7 @@ has_tracking = (compare_mission is not None) if mode == "compare" else (mission 
 has_summary = (compare_results is not None) if mode == "compare" else (result is not None)
 
 logo_uri = get_logo_uri()
+hero_robot_uri = get_hero_robot_uri()
 render_splash_intro(logo_uri)
 logo_inner = (
     f'<img src="{logo_uri}" alt="TARCEats Logo"/>'
@@ -2331,6 +2440,7 @@ if page == "order":
     hero(
         "Order Campus Delivery",
         "Pick your canteen and drop-off point, choose a meal, and dispatch a single RL model or compare multiple models side by side.",
+        mascot_uri=hero_robot_uri,
     )
 
     # Interactive 1 — 2 — 3 Progress Stepper
@@ -2625,6 +2735,7 @@ elif page == "tracking":
             "Comparison Live Tracking",
             f'{order["food"]} · {len(models)} models running on identical campus conditions',
             order_id,
+            mascot_uri=hero_robot_uri,
         )
         route_strip(
             st, env.node_names[start], env.node_names[target],
@@ -2722,7 +2833,7 @@ elif page == "tracking":
                 st.stop()
             st.session_state.campus_result = result
 
-        hero("Track Your Delivery", f'{order["food"]} · {model}', order_id)
+        hero("Track Your Delivery", f'{order["food"]} · {model}', order_id, mascot_uri=hero_robot_uri,)
         route_strip(
             st, env.node_names[start], env.node_names[target],
             extra=f'{result["weather"]} · {result["time_of_day"]}',
@@ -2802,6 +2913,7 @@ elif page == "summary":
             "Model Comparison Results",
             f'{order["food"]} · {first_res["weather"]} / {first_res["time_of_day"]} · Same order & traffic seed',
             order_id,
+            mascot_uri=hero_robot_uri,
         )
         route_strip(
             st, env.node_names[start], env.node_names[target],
