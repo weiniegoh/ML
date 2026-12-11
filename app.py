@@ -705,6 +705,7 @@ def get_logo_uri():
                     return _encode_image_file(str(candidate), candidate.stat().st_mtime_ns)
     return None
 
+
 def render_splash_intro(logo_uri):
     """One-time TARCEats splash: step-by-step robot walk + pixel-exact fly to top-right logo."""
     if st.session_state.get("tarceats_splash_done", False) or not logo_uri:
@@ -859,6 +860,7 @@ def render_splash_intro(logo_uri):
         height=0,
     )
 
+
 def model_available(model):
     return model == RANDOM_BASELINE or (BASE_DIR / MODEL_FILES[model]).is_file()
 
@@ -942,6 +944,347 @@ def render_battery(container, remaining, capacity, heading="Robot battery"):
         f'aria-valuemin="0" aria-valuemax="{capacity}" aria-valuenow="{remaining}">'
         f'<div class="battery-fill" style="width:{percent:.2f}%;background:{color}"></div>'
         f'</div></div>',
+        unsafe_allow_html=True,
+    )
+
+
+def render_receipt_card(
+    *,
+    title,
+    subtitle,
+    order_id,
+    food,
+    price,
+    pickup,
+    destination,
+    model_name,
+    score,
+    steps,
+    battery,
+    capacity,
+    logo_uri=None,
+    is_success=True,
+):
+    """Thermal POS printer animation: waits 3s then prints out a detailed delivery receipt."""
+    pct = max(0, min(100, int(round(100 * battery / max(1, capacity)))))
+    if pct <= 20:
+        bat_color, bat_status = "#b42318", "Critical"
+    elif pct <= 40:
+        bat_color, bat_status = "#d97706", "Low"
+    else:
+        bat_color, bat_status = "#08786d", "Healthy"
+
+    badge_bg = "#e6f6f3" if is_success else "#fdecec"
+    badge_fg = "#08786d" if is_success else "#b42318"
+    score_str = f"{score:+.0f} pts"
+
+    robot_html = ""
+    if logo_uri:
+        robot_html = (
+            f'<div class="rcpt-robot-badge">'
+            f'<img src="{logo_uri}" alt="TARCEats Robot"/>'
+            f'</div>'
+        )
+
+    battery_svg = (
+        f'<svg width="34" height="18" viewBox="0 0 34 18" fill="none" aria-hidden="true">'
+        f'<rect x="1" y="2" width="28" height="14" rx="3.5" stroke="#142c3c" stroke-width="2" fill="#f3f7f7"/>'
+        f'<rect x="30" y="6" width="3" height="6" rx="1.2" fill="#142c3c"/>'
+        f'<rect x="3.5" y="4.5" width="{23 * pct / 100:.1f}" height="9" rx="1.8" fill="{bat_color}"/>'
+        f'</svg>'
+    )
+
+    st.markdown(
+        f"""
+        <style>
+        .pos-scene {{
+            position: relative;
+            padding: 4px 0 8px;
+            font-family: Inter, system-ui, sans-serif;
+        }}
+        .pos-machine {{
+            background: linear-gradient(180deg, #173645 0%, #0e2430 100%);
+            border: 1px solid #2b5466;
+            border-bottom: 4px solid #08151d;
+            border-radius: 16px 16px 12px 12px;
+            padding: 14px 16px 12px;
+            color: #e6f4f1;
+            box-shadow: 0 10px 24px rgba(14, 36, 48, 0.24);
+            position: relative;
+            z-index: 3;
+        }}
+        .pos-top-bar {{
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }}
+        .pos-brand {{
+            font-size: 0.78rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            color: #9ce5d7;
+        }}
+        .pos-status {{
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.72rem;
+            font-weight: 650;
+            color: #d5ebe8;
+        }}
+        .pos-led {{
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #34d399;
+            box-shadow: 0 0 8px #34d399;
+            animation: posLedBlink 0.75s ease-in-out 4;
+        }}
+        @keyframes posLedBlink {{
+            0%, 100% {{ opacity: 1; }}
+            50% {{ opacity: 0.25; }}
+        }}
+        .pos-screen {{
+            background: #091820;
+            border: 1px solid #214554;
+            border-radius: 8px;
+            padding: 7px 10px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.76rem;
+            color: #6ee7b7;
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }}
+        .pos-slot {{
+            height: 9px;
+            background: #050d12;
+            border-radius: 999px;
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.85);
+            margin: 0 4px;
+        }}
+        .rcpt-tray {{
+            overflow: hidden;
+            margin: -5px 10px 0;
+            padding-bottom: 12px;
+            position: relative;
+            z-index: 2;
+        }}
+        .rcpt-paper {{
+            background: #ffffff;
+            color: #142c3c;
+            border-left: 1px solid #d7e5e3;
+            border-right: 1px solid #d7e5e3;
+            padding: 18px 18px 20px;
+            box-shadow: 0 10px 22px rgba(20, 44, 60, 0.12);
+            position: relative;
+            transform: translateY(-102%);
+            opacity: 0;
+            animation: printReceiptOut 1.6s cubic-bezier(0.22, 1, 0.36, 1) 3.0s forwards;
+        }}
+        .rcpt-paper::after {{
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: -7px;
+            height: 8px;
+            background:
+                linear-gradient(-45deg, transparent 5px, #ffffff 0) 0 0 / 10px 8px repeat-x,
+                linear-gradient(45deg, transparent 5px, #ffffff 0) 0 0 / 10px 8px repeat-x;
+        }}
+        @keyframes printReceiptOut {{
+            0%   {{ transform: translateY(-102%); opacity: 0; }}
+            8%   {{ opacity: 1; }}
+            100% {{ transform: translateY(0%); opacity: 1; }}
+        }}
+        .rcpt-header {{
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1.5px dashed #cbdcd9;
+        }}
+        .rcpt-badge {{
+            display: inline-block;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: {badge_bg};
+            color: {badge_fg};
+            font-size: 0.72rem;
+            font-weight: 750;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }}
+        .rcpt-title {{
+            font-size: 1.08rem;
+            font-weight: 800;
+            color: #142c3c;
+            margin: 4px 0 2px;
+        }}
+        .rcpt-sub {{
+            font-size: 0.78rem;
+            color: #536b78;
+        }}
+        .rcpt-robot-badge {{
+            width: 58px;
+            height: 58px;
+            flex: none;
+            overflow: hidden;
+            border-radius: 12px;
+            background: #f2faf8;
+            border: 1px solid #d5e8e4;
+            position: relative;
+        }}
+        .rcpt-robot-badge img {{
+            position: absolute;
+            height: 100%;
+            width: auto;
+            left: 3px;
+            top: 0;
+            max-width: none;
+        }}
+        .rcpt-section {{
+            padding: 10px 0;
+            border-bottom: 1.5px dashed #cbdcd9;
+        }}
+        .rcpt-row {{
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 10px;
+            font-size: 0.84rem;
+            margin: 4px 0;
+        }}
+        .rcpt-lbl {{ color: #536b78; font-weight: 550; }}
+        .rcpt-val {{ color: #142c3c; font-weight: 720; text-align: right; }}
+        .rcpt-price {{ color: #08786d; font-weight: 820; font-size: 0.94rem; }}
+        .rcpt-metrics {{
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+            margin-top: 8px;
+        }}
+        .rcpt-metric-box {{
+            background: #f4faf9;
+            border: 1px solid #d8e9e6;
+            border-radius: 10px;
+            padding: 7px 8px;
+            text-align: center;
+        }}
+        .rcpt-metric-box small {{
+            display: block;
+            font-size: 0.68rem;
+            color: #536b78;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }}
+        .rcpt-metric-box strong {{
+            display: block;
+            font-size: 0.86rem;
+            color: #142c3c;
+            margin-top: 2px;
+            word-break: break-word;
+        }}
+        .rcpt-battery {{
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding-top: 10px;
+        }}
+        .rcpt-bat-left {{
+            display: flex;
+            align-items: center;
+            gap: 9px;
+        }}
+        .rcpt-bat-text strong {{
+            display: block;
+            font-size: 0.86rem;
+            color: #142c3c;
+        }}
+        .rcpt-bat-text small {{
+            font-size: 0.73rem;
+            color: #536b78;
+        }}
+        .rcpt-bat-pill {{
+            font-size: 0.72rem;
+            font-weight: 750;
+            color: {bat_color};
+            background: #f2f7f7;
+            border: 1px solid #d5e5e3;
+            padding: 3px 9px;
+            border-radius: 999px;
+        }}
+        </style>
+        <div class="pos-scene">
+            <div class="pos-machine">
+                <div class="pos-top-bar">
+                    <span class="pos-brand">TARCEATS POS · THERMAL</span>
+                    <span class="pos-status"><span class="pos-led"></span>PRINTING RECEIPT...</span>
+                </div>
+                <div class="pos-screen">
+                    <span>{escape(order_id)}</span>
+                    <span>READY (3s)</span>
+                </div>
+                <div class="pos-slot"></div>
+            </div>
+            <div class="rcpt-tray">
+                <div class="rcpt-paper">
+                    <div class="rcpt-header">
+                        <div>
+                            <span class="rcpt-badge">{escape(title)}</span>
+                            <div class="rcpt-title">{escape(food)}</div>
+                            <div class="rcpt-sub">{escape(subtitle)}</div>
+                        </div>
+                        {robot_html}
+                    </div>
+                    <div class="rcpt-section">
+                        <div class="rcpt-row">
+                            <span class="rcpt-lbl">Order Item</span>
+                            <span class="rcpt-val">{escape(food)}</span>
+                        </div>
+                        <div class="rcpt-row">
+                            <span class="rcpt-lbl">Total Paid</span>
+                            <span class="rcpt-price">RM {price:.2f}</span>
+                        </div>
+                        <div class="rcpt-row">
+                            <span class="rcpt-lbl">Route</span>
+                            <span class="rcpt-val">{escape(pickup)} → {escape(destination)}</span>
+                        </div>
+                    </div>
+                    <div class="rcpt-section">
+                        <div class="rcpt-metrics">
+                            <div class="rcpt-metric-box">
+                                <small>Top Model</small>
+                                <strong>{escape(model_name)}</strong>
+                            </div>
+                            <div class="rcpt-metric-box">
+                                <small>Score</small>
+                                <strong>{escape(score_str)}</strong>
+                            </div>
+                            <div class="rcpt-metric-box">
+                                <small>Steps</small>
+                                <strong>{steps} steps</strong>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="rcpt-battery">
+                        <div class="rcpt-bat-left">
+                            {battery_svg}
+                            <div class="rcpt-bat-text">
+                                <strong>{battery} / {capacity} units ({pct}%)</strong>
+                                <small>Battery remaining at finish</small>
+                            </div>
+                        </div>
+                        <span class="rcpt-bat-pill">{bat_status}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        """,
         unsafe_allow_html=True,
     )
 
@@ -2151,8 +2494,7 @@ elif page == "tracking":
         with third:
             export_compare_csv(compare_results, env, "cmp_tracking_csv")
 
-
-    if st.session_state.pop("campus_compare_popup", False) and hasattr(st, "dialog"):
+        if st.session_state.pop("campus_compare_popup", False) and hasattr(st, "dialog"):
             ranked_cmp = rank_compare_results(compare_results)
             best_name, best_res = ranked_cmp[0]
             succeeded = [name for name, r in ranked_cmp if r["outcome"] == "goal"]
