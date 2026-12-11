@@ -317,7 +317,7 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
     box-shadow:0 3px 8px rgba(8, 120, 109, .22);
 }
 
-/* Hero Banner 右侧白色机器人（Foodpanda 弧形浅绿区 + 脚贴底边 + 悬停左右摇摆） */
+
 .hero.has-mascot {
     min-height: 208px;
     padding-right: clamp(1.25rem, 27vw, 340px);
@@ -341,7 +341,7 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
 }
 .hero-mascot {
     position: absolute;
-    right: clamp(2.2rem, 8.5vw, 7.2rem);
+    right: clamp(3.5rem, 11.5vw, 9.5rem);
     bottom: -5px;
     z-index: 3;
     display: flex;
@@ -362,7 +362,6 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
     user-select: none;
 }
 
-/* 鼠标碰到横幅或机器人时：脚稳稳粘在底边，整只开心地左右摇摆 */
 .hero:hover .hero-robot-img,
 .hero-mascot:hover .hero-robot-img {
     animation: robotHappySway 1.05s ease-in-out infinite;
