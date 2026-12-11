@@ -229,13 +229,6 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
 .st-key-campus_nav_summary button {
     min-height:2.7rem;font-weight:650;
 }
-.st-key-campus_nav_order [data-testid="stBaseButton-primary"],
-.st-key-campus_nav_tracking [data-testid="stBaseButton-primary"],
-.st-key-campus_nav_summary [data-testid="stBaseButton-primary"] {
-    background:linear-gradient(180deg, #e5f6f3 0%, #d2ede8 100%);
-    color:#075c54; border:1px solid #85c8bc; border-bottom:3px solid #5eb0a2;
-    box-shadow:inset 0 1px 0 #ffffff, 0 4px 10px rgba(8, 120, 109, 0.14);
-}
 .st-key-campus_nav_order button:disabled,
 .st-key-campus_nav_tracking button:disabled,
 .st-key-campus_nav_summary button:disabled {
