@@ -3,8 +3,8 @@ campus_player.py
 ================
 Browser-side 2D live tracking player for the TAR UMT campus delivery app.
 Supports:
-  1. Single-model 2D live tracking (`build_player_html`)
-  2. Single-map multi-model comparison with color-coded routes, live ranking,
+1. Single-model 2D live tracking (`build_player_html`)
+2. Single-map multi-model comparison with color-coded routes, live ranking,
      consistent per-model detail HUD, and fixed equal-width column step logs (`build_compare_player_html`)
 Includes Day / Evening (amber sunset) / Night (dark mode with moon & stars) themes
 and tactile 3D card styling.
@@ -71,7 +71,7 @@ def build_player_html(world, result, meta, height=780):
 
 def compare_player_height(num_models=None):
     """Unified full-size 2D map height for multi-model comparison."""
-    return 820
+    return 860
 
 
 def build_compare_player_html(world, results_by_model, meta, height=None):
@@ -366,8 +366,9 @@ PLAYER_TEMPLATE = r"""<!DOCTYPE html>
     font-size:11.5px; line-height:1.45; padding:8px 12px;
     font-family:ui-monospace, Menlo, Consolas, monospace;
     display:flex; flex-direction:column; justify-content:center;
+    overflow-y:auto;
   }
-  #logBox div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #logBox div { white-space:normal; word-break:break-word; }
   #logBox .sys { color:#7dd3fc; }
   #logBox .warn { color:#fcd34d; }
   #logBox .err { color:#fca5a5; }
@@ -1198,44 +1199,52 @@ COMPARE_TEMPLATE = r"""<!DOCTYPE html>
   details.rw-details summary::-webkit-details-marker { display:none; }
   details.rw-details[open] summary { margin-bottom:5px; }
 
-  /* Fixed equal-width side-by-side column log box separated by straight "|" dividers */
+  /* Fixed equal-width side-by-side column log box with full wrapped text (no truncation) */
   #logPanel {
-    left:12px; right:306px; bottom:50px; height:118px;
-    padding:7px 8px; overflow:hidden;
+    left:12px; right:306px; bottom:50px; height:156px;
+    padding:8px 8px; overflow:hidden;
   }
   #logGrid {
     display:grid; width:100%; height:100%;
   }
   .log-col {
     display:flex; flex-direction:column; min-width:0; height:100%;
-    padding:2px 10px;
+    padding:2px 7px;
     border-left:1.5px solid rgba(148, 210, 210, 0.35);
     cursor:pointer; border-radius:4px;
     transition:background .15s ease;
   }
-  .log-col:first-child { border-left:none; padding-left:4px; }
-  .log-col:last-child { padding-right:4px; }
+  .log-col:first-child { border-left:none; padding-left:3px; }
+  .log-col:last-child { padding-right:3px; }
   .log-col:hover { background:rgba(255, 255, 255, 0.05); }
   .log-col.active { background:rgba(45, 212, 191, 0.11); }
   .log-col-hdr {
-    flex:none; display:flex; align-items:center; justify-content:space-between; gap:6px;
-    font-size:11px; font-weight:750; color:#f8fafc;
-    padding-bottom:4px; margin-bottom:4px;
-    border-bottom:1px solid rgba(255,255,255,0.14);
-    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    flex:none; display:flex; align-items:flex-start; justify-content:space-between; gap:4px;
+    font-size:10.5px; font-weight:750; color:#f8fafc; line-height:1.25;
+    padding-bottom:5px; margin-bottom:4px;
+    border-bottom:1px solid rgba(255,255,255,0.16);
   }
-  .log-col-title { display:flex; align-items:center; gap:6px; min-width:0; overflow:hidden; text-overflow:ellipsis; }
-  .log-col-hdr i { width:8px; height:8px; border-radius:50%; flex:none; }
-  .log-col-cnt { font-size:10px; color:var(--muted); font-weight:600; flex:none; }
+  .log-col-title {
+    display:flex; align-items:flex-start; gap:5px; min-width:0;
+    white-space:normal; word-break:break-word;
+  }
+  .log-col-hdr i { width:8px; height:8px; border-radius:50%; flex:none; margin-top:3px; }
+  .log-col-cnt { font-size:9.5px; color:var(--muted); font-weight:600; flex:none; white-space:nowrap; }
   .log-col-body {
     flex:1; min-height:0; overflow-y:auto;
-    font-size:11px; line-height:1.48;
+    font-size:10.5px; line-height:1.36;
     font-family:ui-monospace, Menlo, Consolas, monospace;
     padding-right:3px;
   }
   .log-col-body::-webkit-scrollbar { width:3px; }
   .log-col-body::-webkit-scrollbar-thumb { background:rgba(148,163,184,.35); border-radius:99px; }
-  .log-col-body div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .log-col-body div {
+    white-space:normal;
+    word-break:break-word;
+    padding:2px 0;
+    border-bottom:1px dashed rgba(255, 255, 255, 0.08);
+  }
+  .log-col-body div:last-child { border-bottom:none; }
   .log-col-body .sys { color:#7dd3fc; }
   .log-col-body .warn { color:#fcd34d; }
   .log-col-body .err { color:#fca5a5; }
@@ -1345,7 +1354,7 @@ WORLD.nodes.forEach(function (n) { NODE[n.id] = n; });
 
 const $ = function (id) { return document.getElementById(id); };
 const canvas = $("cv"), ctx = canvas.getContext("2d");
-let W = 900, H = 820, DPR = 1;
+let W = 900, H = 860, DPR = 1;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -1361,11 +1370,16 @@ const THEME = getTheme(TOD, RAINY);
 applyStageThemeClass(TOD);
 
 const MODEL_STYLE = {
-  "Q-Learning":      { color: "#0891b2", dark: "#164e63", light: "#a5f3fc", short: "QL" },
-  "SARSA":           { color: "#7c3aed", dark: "#3b0764", light: "#ddd6fe", short: "SARSA" },
-  "A2C":             { color: "#ea580c", dark: "#7c2d12", light: "#fed7aa", short: "A2C" },
-  "REINFORCE":       { color: "#059669", dark: "#064e3b", light: "#a7f3d0", short: "RF" },
-  "Random baseline": { color: "#e11d48", dark: "#881337", light: "#fecdd3", short: "RND" }
+  "Q-Learning":            { color: "#0891b2", dark: "#164e63", light: "#a5f3fc", short: "QL" },
+  "Q-Learning (Baseline)": { color: "#0891b2", dark: "#164e63", light: "#a5f3fc", short: "QL" },
+  "SARSA":                 { color: "#7c3aed", dark: "#3b0764", light: "#ddd6fe", short: "SARSA" },
+  "SARSA (Baseline)":      { color: "#7c3aed", dark: "#3b0764", light: "#ddd6fe", short: "SARSA" },
+  "A2C":                   { color: "#ea580c", dark: "#7c2d12", light: "#fed7aa", short: "A2C" },
+  "A2C (Refined)":         { color: "#ea580c", dark: "#7c2d12", light: "#fed7aa", short: "A2C" },
+  "DQN":                   { color: "#059669", dark: "#064e3b", light: "#a7f3d0", short: "DQN" },
+  "DQN (Refined)":         { color: "#059669", dark: "#064e3b", light: "#a7f3d0", short: "DQN" },
+  "REINFORCE":             { color: "#059669", dark: "#064e3b", light: "#a7f3d0", short: "RF" },
+  "Random baseline":       { color: "#e11d48", dark: "#881337", light: "#fecdd3", short: "RND" }
 };
 const FALLBACK_STYLES = [
   { color: "#0891b2", dark: "#164e63", light: "#a5f3fc", short: "M1" },
@@ -1396,7 +1410,7 @@ let mapBox = { x: 12, y: 60, w: 600, h: 520, scaleX: 6, scaleY: 5, scale: 5 };
 function computeViewport() {
   const rightReserved = W > 900 ? 306 : 12;
   const topReserved = 62;
-  const bottomReserved = 178; // room for equal-width column log + legend bar
+  const bottomReserved = 216; // room for equal-width wrapped column log + legend bar
   const bgX = 12;
   const bgY = topReserved;
   const bgW = Math.max(260, W - bgX - rightReserved);
@@ -2073,7 +2087,7 @@ function restartAll() {
 
 function resize() {
   const st = $("stage");
-  W = Math.max(320, st.clientWidth || 900); H = Math.max(300, st.clientHeight || 820);
+  W = Math.max(320, st.clientWidth || 900); H = Math.max(300, st.clientHeight || 860);
   DPR = window.devicePixelRatio || 1;
   canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0); computeViewport();
