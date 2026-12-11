@@ -706,7 +706,7 @@ def get_logo_uri():
     return None
 
 def render_splash_intro(logo_uri):
-    """One-time TARCEats splash: step-by-step robot walk + logo flies to top-right header."""
+    """One-time TARCEats splash: step-by-step robot walk + pixel-exact fly to top-right logo."""
     if st.session_state.get("tarceats_splash_done", False) or not logo_uri:
         return
     st.session_state.tarceats_splash_done = True
@@ -719,24 +719,36 @@ def render_splash_intro(logo_uri):
             inset: 0;
             z-index: 999999;
             pointer-events: all;
-            animation: splashWrapDone 0.25s ease 4.85s forwards;
+            animation: splashWrapDone 0.2s ease 4.95s forwards;
         }}
         .tarc-splash-bg {{
             position: fixed;
             inset: 0;
             background: radial-gradient(circle at 50% 45%, #ffffff 0%, #eef6f5 100%);
-            animation: splashBgFade 0.75s cubic-bezier(0.4, 0, 0.2, 1) 4.05s forwards;
+            animation: splashBgFade 0.9s cubic-bezier(0.4, 0, 0.2, 1) 3.95s forwards;
         }}
-        /* Logo container: starts centered, then shrinks & flies to top-right header */
+        /* Hide real header logo until splash logo lands cleanly on top of it */
+        .brand-logo-pill img {{
+            opacity: 0;
+            animation: realLogoReveal 0.15s ease 4.8s forwards;
+        }}
+        @keyframes realLogoReveal {{
+            to {{ opacity: 1; }}
+        }}
         .tarc-splash-stage {{
             position: fixed;
             top: 46vh;
-            right: 50vw;
+            left: 50vw;
             width: min(720px, 86vw);
-            aspect-ratio: 3 / 1;
-            transform: translate(50%, -50%);
-            transform-origin: top right;
-            animation: logoFlyTopRight 0.85s cubic-bezier(0.65, 0, 0.35, 1) 3.95s forwards;
+            height: calc(min(720px, 86vw) / 3);
+            transform: translate(-50%, -50%);
+            will-change: top, left, width, height, transform;
+            transition:
+                top 0.85s cubic-bezier(0.65, 0, 0.35, 1),
+                left 0.85s cubic-bezier(0.65, 0, 0.35, 1),
+                width 0.85s cubic-bezier(0.65, 0, 0.35, 1),
+                height 0.85s cubic-bezier(0.65, 0, 0.35, 1),
+                transform 0.85s cubic-bezier(0.65, 0, 0.35, 1);
         }}
         .tarc-splash-layer {{
             position: absolute;
@@ -747,19 +759,16 @@ def render_splash_intro(logo_uri):
             pointer-events: none;
             user-select: none;
         }}
-        /* Left ~29%: Robot walks in with 6 crisp, rhythmic small steps */
         .tarc-splash-robot {{
             clip-path: inset(0 71% 0 0);
             opacity: 0;
             animation: robotWalkSteps 1.45s linear 0.15s forwards;
         }}
-        /* Right ~71%: TARCEats wordmark reveals smoothly after robot arrives */
         .tarc-splash-text {{
             clip-path: inset(0 71% 0 29%);
             opacity: 0;
             animation: textSweepIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) 1.45s forwards;
         }}
-        /* Progress bar below logo: fades out right before logo flies */
         .tarc-splash-bar {{
             position: fixed;
             top: calc(46vh + min(120px, 14.5vw) + 22px);
@@ -782,8 +791,6 @@ def render_splash_intro(logo_uri):
             background: linear-gradient(90deg, #08786d 0%, #54b8ad 60%, #d78547 100%);
             animation: barFill 2.25s cubic-bezier(0.4, 0, 0.2, 1) 1.5s forwards;
         }}
-
-        /* 6-step mechanical waddle walk */
         @keyframes robotWalkSteps {{
             0%   {{ transform: translateX(-24vw) translateY(0px) rotate(0deg); opacity: 0; }}
             6%   {{ opacity: 1; }}
@@ -800,7 +807,6 @@ def render_splash_intro(logo_uri):
             92%  {{ transform: translateX(-0.4vw) translateY(-3px) rotate(2deg); }}
             100% {{ transform: translateX(0) translateY(0px) rotate(0deg); opacity: 1; }}
         }}
-
         @keyframes textSweepIn {{
             0%   {{ clip-path: inset(0 71% 0 29%); opacity: 0; transform: translateX(-8px); }}
             20%  {{ opacity: 1; }}
@@ -809,22 +815,6 @@ def render_splash_intro(logo_uri):
         @keyframes barFadeIn {{ to {{ opacity: 1; }} }}
         @keyframes barFadeOut {{ to {{ opacity: 0; }} }}
         @keyframes barFill {{ to {{ width: 100%; }} }}
-
-        /* Shrink & fly to the top-right (.brand-logo-pill) of the 1260px main container */
-        @keyframes logoFlyTopRight {{
-            0% {{
-                top: 46vh;
-                right: 50vw;
-                width: min(720px, 86vw);
-                transform: translate(50%, -50%);
-            }}
-            100% {{
-                top: 4.25rem;
-                right: max(2rem, calc(50vw - 630px + 2rem));
-                width: 168px;
-                transform: translate(0, 0);
-            }}
-        }}
         @keyframes splashBgFade {{
             from {{ opacity: 1; }}
             to   {{ opacity: 0; }}
@@ -832,27 +822,10 @@ def render_splash_intro(logo_uri):
         @keyframes splashWrapDone {{
             to {{ opacity: 0; visibility: hidden; pointer-events: none; }}
         }}
-
-        @media (max-width: 640px) {{
-            @keyframes logoFlyTopRight {{
-                0% {{
-                    top: 46vh;
-                    right: 50vw;
-                    width: 86vw;
-                    transform: translate(50%, -50%);
-                }}
-                100% {{
-                    top: 4.2rem;
-                    right: 0.9rem;
-                    width: 108px;
-                    transform: translate(0, 0);
-                }}
-            }}
-        }}
         </style>
         <div class="tarc-splash-wrap" aria-hidden="true">
             <div class="tarc-splash-bg"></div>
-            <div class="tarc-splash-stage">
+            <div class="tarc-splash-stage" id="tarc-splash-stage">
                 <img class="tarc-splash-layer tarc-splash-robot" src="{logo_uri}" alt="TARCEats Robot"/>
                 <img class="tarc-splash-layer tarc-splash-text" src="{logo_uri}" alt="TARCEats"/>
             </div>
@@ -860,6 +833,30 @@ def render_splash_intro(logo_uri):
         </div>
         """,
         unsafe_allow_html=True,
+    )
+
+    components.html(
+        """
+        <script>
+        (function() {
+            const doc = window.parent.document;
+            setTimeout(() => {
+                const stage = doc.getElementById("tarc-splash-stage");
+                const target = doc.querySelector(".brand-logo-pill img");
+                if (!stage || !target) return;
+                const rect = target.getBoundingClientRect();
+                if (rect.width > 0 && rect.height > 0) {
+                    stage.style.top = rect.top + "px";
+                    stage.style.left = rect.left + "px";
+                    stage.style.width = rect.width + "px";
+                    stage.style.height = rect.height + "px";
+                    stage.style.transform = "translate(0, 0)";
+                }
+            }, 3950);
+        })();
+        </script>
+        """,
+        height=0,
     )
 
 def model_available(model):
@@ -2154,41 +2151,40 @@ elif page == "tracking":
         with third:
             export_compare_csv(compare_results, env, "cmp_tracking_csv")
 
-        if st.session_state.pop("campus_compare_popup", False) and hasattr(st, "dialog"):
+
+    if st.session_state.pop("campus_compare_popup", False) and hasattr(st, "dialog"):
             ranked_cmp = rank_compare_results(compare_results)
             best_name, best_res = ranked_cmp[0]
             succeeded = [name for name, r in ranked_cmp if r["outcome"] == "goal"]
             popup_title = "Delivery complete" if succeeded else "Delivery ended"
+            food_price = FOOD_CATALOG.get(order["food"], {}).get("price", 7.00)
+            sub_txt = (
+                f'{len(succeeded)} of {len(ranked_cmp)} models arrived safely'
+                if succeeded
+                else f'Closest: {OUTCOME_LABELS.get(best_res["outcome"], best_res["outcome"])}'
+            )
 
             @st.dialog(popup_title)
             def show_compare_complete():
-                if succeeded:
-                    st.write(
-                        f'{order["food"]} arrived at {env.node_names[target]} '
-                        f'({len(succeeded)} of {len(ranked_cmp)} models succeeded).'
-                    )
-                    st.markdown(
-                        f'**Top model:** {best_name} · {best_res["score"]:+} pts · {len(best_res["records"])} steps'
-                    )
-                    render_battery(
-                        st, best_res["battery"], best_res["capacity"],
-                        f"{best_name} battery at finish",
-                    )
-                else:
-                    st.write(
-                        f'None of the {len(ranked_cmp)} models reached {env.node_names[target]} in this run.'
-                    )
-                    st.markdown(
-                        f'**Closest model:** {best_name} · {best_res["score"]:+} pts '
-                        f'({OUTCOME_LABELS.get(best_res["outcome"], best_res["outcome"])})'
-                    )
-                    render_battery(
-                        st, best_res["battery"], best_res["capacity"],
-                        f"{best_name} battery at finish",
-                    )
-
+                render_receipt_card(
+                    title=popup_title,
+                    subtitle=sub_txt,
+                    order_id=order_id,
+                    food=order["food"],
+                    price=food_price,
+                    pickup=env.node_names[start],
+                    destination=env.node_names[target],
+                    model_name=best_name,
+                    score=best_res["score"],
+                    steps=len(best_res["records"]),
+                    battery=best_res["battery"],
+                    capacity=best_res["capacity"],
+                    logo_uri=logo_uri,
+                    is_success=bool(succeeded),
+                )
                 if st.button(
                     "View model comparison", key="cmp_success_summary",
+                    type="primary",
                     on_click=navigate, args=("summary", "compare"),
                     use_container_width=True,
                 ):
@@ -2249,13 +2245,31 @@ elif page == "tracking":
             export_log(result, model, "tracking_csv")
 
         if st.session_state.pop("campus_success_popup", False) and hasattr(st, "dialog"):
+            food_price = FOOD_CATALOG.get(order["food"], {}).get("price", 7.00)
+
             @st.dialog("Delivery complete")
             def show_delivery_success():
-                st.write(f'{order["food"]} arrived at {env.node_names[target]}.')
-                render_battery(st, result["battery"], result["capacity"], "Battery at finish")
+                render_receipt_card(
+                    title="Delivery complete",
+                    subtitle=f"Delivered by {model}",
+                    order_id=order_id,
+                    food=order["food"],
+                    price=food_price,
+                    pickup=env.node_names[start],
+                    destination=env.node_names[target],
+                    model_name=model,
+                    score=result["score"],
+                    steps=len(result["records"]),
+                    battery=result["battery"],
+                    capacity=result["capacity"],
+                    logo_uri=logo_uri,
+                    is_success=True,
+                )
                 if st.button(
-                    "Open delivery summary", key="success_summary", on_click=navigate,
-                    args=("summary", "single"), use_container_width=True,
+                    "Open delivery summary", key="success_summary",
+                    type="primary",
+                    on_click=navigate, args=("summary", "single"),
+                    use_container_width=True,
                 ):
                     st.rerun()
 
