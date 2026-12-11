@@ -931,56 +931,77 @@ def get_logo_uri():
 
 @st.cache_data(show_spinner=False)
 def _encode_robot_cutout(path_str, modified_ns):
-    """Auto-remove outer white background and tightly crop to opaque pixels."""
+    """Auto-remove solid white OR solid black outer background and tightly crop to opaque pixels."""
     import io
     from collections import deque
     from PIL import Image
 
     img = Image.open(path_str).convert("RGBA")
-    resample = getattr(Image, "Resampling", Image).LANCZOS
-    img.thumbnail((520, 520), resample)
+    nearest = getattr(Image, "Resampling", Image).NEAREST
+    lanczos = getattr(Image, "Resampling", Image).LANCZOS
+
+    # 先用 NEAREST 控尺寸避免边缘混色，方便干净抠底
+    if max(img.size) > 1000:
+        img.thumbnail((1000, 1000), nearest)
+
     w, h = img.size
     px = img.load()
-
-    def is_bg_white(r, g, b, a):
-        return a < 20 or (r > 228 and g > 228 and b > 228)
-
     corners = [px[0, 0], px[w - 1, 0], px[0, h - 1], px[w - 1, h - 1]]
-    if any(c[3] > 200 and c[0] > 228 and c[1] > 228 and c[2] > 228 for c in corners):
-        visited = bytearray(w * h)
-        q = deque()
-        for x in range(w):
-            for y in (0, h - 1):
-                idx = y * w + x
-                if not visited[idx] and is_bg_white(*px[x, y]):
-                    visited[idx] = 1
-                    q.append((x, y))
-        for y in range(h):
-            for x in (0, w - 1):
-                idx = y * w + x
-                if not visited[idx] and is_bg_white(*px[x, y]):
-                    visited[idx] = 1
-                    q.append((x, y))
-        while q:
-            cx, cy = q.popleft()
-            px[cx, cy] = (0, 0, 0, 0)
-            for nx, ny in ((cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)):
-                if 0 <= nx < w and 0 <= ny < h:
-                    nidx = ny * w + nx
-                    if not visited[nidx] and is_bg_white(*px[nx, ny]):
-                        visited[nidx] = 1
-                        q.append((nx, ny))
 
-    # Strictly crop by alpha channel so zero blank margin remains below the feet
+    # 如果本身已经是透明底 PNG，直接跳过抠图
+    if not all(c[3] < 20 for c in corners):
+        is_white_bg = sum(
+            1 for c in corners if c[3] > 200 and c[0] > 225 and c[1] > 225 and c[2] > 225
+        ) >= 2
+        is_black_bg = sum(
+            1 for c in corners if c[3] > 200 and c[0] < 25 and c[1] < 25 and c[2] < 28
+        ) >= 2
+
+        if is_white_bg or is_black_bg:
+            if is_white_bg:
+                def is_bg(r, g, b, a):
+                    return a < 20 or (r > 225 and g > 225 and b > 225)
+            else:
+                def is_bg(r, g, b, a):
+                    return a < 20 or (r < 24 and g < 24 and b < 28)
+
+            visited = bytearray(w * h)
+            q = deque()
+            for x in range(w):
+                for y in (0, h - 1):
+                    idx = y * w + x
+                    if not visited[idx] and is_bg(*px[x, y]):
+                        visited[idx] = 1
+                        q.append((x, y))
+            for y in range(h):
+                for x in (0, w - 1):
+                    idx = y * w + x
+                    if not visited[idx] and is_bg(*px[x, y]):
+                        visited[idx] = 1
+                        q.append((x, y))
+
+            while q:
+                cx, cy = q.popleft()
+                px[cx, cy] = (0, 0, 0, 0)
+                for nx, ny in ((cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)):
+                    if 0 <= nx < w and 0 <= ny < h:
+                        nidx = ny * w + nx
+                        if not visited[nidx] and is_bg(*px[nx, ny]):
+                            visited[nidx] = 1
+                            q.append((nx, ny))
+
+    # 紧贴不透明像素裁切，保证机器人脚底稳稳粘在横幅底边
     alpha_mask = img.getchannel("A").point(lambda a: 255 if a > 25 else 0)
     bbox = alpha_mask.getbbox()
     if bbox:
         img = img.crop(bbox)
 
+    # 抠完再平滑缩放到合适大小，边缘更柔和无锯齿
+    img.thumbnail((520, 520), lanczos)
+
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
-
 
 def get_hero_robot_uri():
     """Find hero_robot.png (or any robot image) next to app.py or inside images/assets."""
