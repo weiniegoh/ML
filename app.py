@@ -352,30 +352,31 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
     padding-right: clamp(1.25rem, 2.5vw, 2.2rem);
 }
 /* Hero Banner 右侧白色机器人（Foodpanda 底边探出 + 鼠标招手动画） */
+/* Hero Banner 右侧白色机器人（脚贴底边 + 鼠标移上去整体左右摇摆） */
 .hero.has-mascot {
-    min-height: 198px;
-    padding-right: clamp(1.25rem, 23vw, 275px);
+    min-height: 210px;
+    padding-right: clamp(1.25rem, 24vw, 290px);
 }
 .hero-mascot-backdrop {
     position: absolute;
     right: -3.5rem;
     top: -18%;
     bottom: -18%;
-    width: clamp(230px, 34vw, 390px);
+    width: clamp(240px, 34vw, 400px);
     border-radius: 50% 0 0 50% / 55% 0 0 55%;
-    background: radial-gradient(circle at 55% 58%, rgba(156, 229, 215, 0.20) 0%, rgba(156, 229, 215, 0.06) 62%, transparent 100%);
+    background: radial-gradient(circle at 55% 60%, rgba(156, 229, 215, 0.20) 0%, rgba(156, 229, 215, 0.06) 62%, transparent 100%);
     border-left: 1px solid rgba(156, 229, 215, 0.16);
     pointer-events: none;
     z-index: 0;
-    transition: transform .5s cubic-bezier(.22, 1, .36, 1), opacity .35s ease;
+    transition: transform .5s cubic-bezier(.22, 1, .36, 1);
 }
 .hero:hover .hero-mascot-backdrop {
     transform: translateX(-6px) scale(1.03);
 }
 .hero-mascot {
     position: absolute;
-    right: clamp(1.6rem, 5vw, 4.4rem);
-    bottom: -7px;
+    right: clamp(1.6rem, 5vw, 4.2rem);
+    bottom: -10px;
     z-index: 2;
     display: flex;
     align-items: flex-end;
@@ -383,61 +384,30 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
     cursor: pointer;
     user-select: none;
 }
-.hero-robot-stage {
-    position: relative;
-    display: inline-block;
-    height: clamp(152px, 16vw, 192px);
+.hero-robot-img {
+    display: block;
+    height: clamp(172px, 18vw, 206px);
+    width: auto;
+    object-fit: contain;
     transform-origin: 50% 100%;
     filter: drop-shadow(0 8px 18px rgba(4, 22, 28, 0.36));
-}
-.hero-robot-layer {
-    display: block;
-    height: 100%;
-    width: auto;
+    transition: transform .3s ease;
     pointer-events: none;
     user-select: none;
 }
-/* 身体层：保留完整身体与脚，只让出左侧挥手区域 */
-.hero-robot-body {
-    clip-path: polygon(
-        0% 0%, 100% 0%, 100% 100%, 0% 100%,
-        0% 67%, 22.8% 67%, 21.8% 58%, 20.6% 54%, 20.6% 27%, 0% 27%
-    );
-}
-/* 挥手手臂 + 黄色闪光层：围绕肩膀关节旋转招手 */
-.hero-robot-arm {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    clip-path: polygon(
-        0% 27%, 20.6% 27%, 20.6% 54%, 21.8% 58%, 24.2% 65%, 23.2% 67%, 0% 67%
-    );
-    transform-origin: 23.5% 62%;
+
+/* 鼠标碰到横幅或机器人时：脚稳稳粘在底边，整只开心地左右摇摆 */
+.hero:hover .hero-robot-img,
+.hero-mascot:hover .hero-robot-img {
+    animation: robotHappySway 1.05s ease-in-out infinite;
 }
 
-/* 鼠标碰到横幅或机器人时触发：脚贴底边微晃 + 左手招手 */
-.hero:hover .hero-robot-arm,
-.hero-mascot:hover .hero-robot-arm {
-    animation: robotHandWave 0.9s ease-in-out infinite;
-}
-.hero:hover .hero-robot-stage,
-.hero-mascot:hover .hero-robot-stage {
-    animation: robotBodySway 0.9s ease-in-out infinite;
-}
-
-@keyframes robotHandWave {
-    0%   { transform: rotate(0deg); }
-    18%  { transform: rotate(-16deg); }
-    38%  { transform: rotate(11deg); }
-    58%  { transform: rotate(-14deg); }
-    78%  { transform: rotate(9deg); }
-    100% { transform: rotate(0deg); }
-}
-@keyframes robotBodySway {
-    0%, 100% { transform: rotate(0deg) scaleY(1); }
-    25%      { transform: rotate(1.6deg) scaleY(1.025); }
-    65%      { transform: rotate(-1.4deg) scaleY(1.01); }
+@keyframes robotHappySway {
+    0%   { transform: rotate(0deg) scale(1, 1); }
+    25%  { transform: rotate(-6deg) scale(1.02, 0.99); }
+    50%  { transform: rotate(0deg) scale(0.99, 1.02); }
+    75%  { transform: rotate(6deg) scale(1.02, 0.99); }
+    100% { transform: rotate(0deg) scale(1, 1); }
 }
 
 @media (max-width: 720px) {
@@ -454,12 +424,12 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
     .hero-mascot {
         position: relative;
         right: auto;
-        bottom: -6px;
+        bottom: -8px;
         align-self: flex-end;
         margin-top: .35rem;
     }
-    .hero-robot-stage {
-        height: 142px;
+    .hero-robot-img {
+        height: 152px;
     }
 }
 .stepper-wrap {
@@ -973,14 +943,14 @@ def get_logo_uri():
 
 @st.cache_data(show_spinner=False)
 def _encode_robot_cutout(path_str, modified_ns):
-    """Load robot image, auto-remove outer solid white background if present, and return PNG data URI."""
+    """Auto-remove outer white background and tightly crop to opaque pixels."""
     import io
     from collections import deque
     from PIL import Image
 
     img = Image.open(path_str).convert("RGBA")
     resample = getattr(Image, "Resampling", Image).LANCZOS
-    img.thumbnail((480, 480), resample)
+    img.thumbnail((520, 520), resample)
     w, h = img.size
     px = img.load()
 
@@ -1005,7 +975,7 @@ def _encode_robot_cutout(path_str, modified_ns):
                     q.append((x, y))
         while q:
             cx, cy = q.popleft()
-            px[cx, cy] = (255, 255, 255, 0)
+            px[cx, cy] = (0, 0, 0, 0)
             for nx, ny in ((cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)):
                 if 0 <= nx < w and 0 <= ny < h:
                     nidx = ny * w + nx
@@ -1013,30 +983,15 @@ def _encode_robot_cutout(path_str, modified_ns):
                         visited[nidx] = 1
                         q.append((nx, ny))
 
-    bbox = img.getbbox()
+    # Strictly crop by alpha channel so zero blank margin remains below the feet
+    alpha_mask = img.getchannel("A").point(lambda a: 255 if a > 25 else 0)
+    bbox = alpha_mask.getbbox()
     if bbox:
         img = img.crop(bbox)
 
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
-
-
-def get_hero_robot_uri():
-    """Find hero_robot.png (or any robot image) next to app.py or inside images/assets."""
-    allowed_exts = {".png", ".jpg", ".jpeg", ".webp"}
-    search_dirs = (BASE_DIR, BASE_DIR / "assets", BASE_DIR / "images", FOOD_IMAGE_DIR)
-    for key in ("herorobot", "robot", "挥手送货机器人"):
-        for folder in search_dirs:
-            if not folder.is_dir():
-                continue
-            for candidate in sorted(folder.iterdir()):
-                if not candidate.is_file() or candidate.suffix.lower() not in allowed_exts:
-                    continue
-                stem = _normalize_name(candidate.name.split(".")[0])
-                if key in stem and "tarceats" not in stem:
-                    return _encode_robot_cutout(str(candidate), candidate.stat().st_mtime_ns)
-    return None
 
 
 def render_splash_intro(logo_uri):
@@ -1223,10 +1178,8 @@ def hero(title, description, tag=None, mascot_uri=None):
     mascot_html = (
         f'<div class="hero-mascot-backdrop" aria-hidden="true"></div>'
         f'<div class="hero-mascot" aria-hidden="true">'
-        f'<div class="hero-robot-stage">'
-        f'<img class="hero-robot-layer hero-robot-body" src="{mascot_uri}" alt="TARCEats Delivery Robot"/>'
-        f'<img class="hero-robot-layer hero-robot-arm" src="{mascot_uri}" alt=""/>'
-        f'</div></div>'
+        f'<img class="hero-robot-img" src="{mascot_uri}" alt="TARCEats Delivery Robot"/>'
+        f'</div>'
         if mascot_uri else ""
     )
     extra_cls = " has-mascot" if mascot_uri else ""
