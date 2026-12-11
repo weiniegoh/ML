@@ -143,7 +143,7 @@ FOOD_CATALOG = {
     },
 }
 
-st.set_page_config(page_title="TAR UMT Campus Delivery", page_icon="🤖", layout="wide")
+st.set_page_config(page_title="TARCEats · TAR UMT Campus Delivery", page_icon="🤖", layout="wide")
 
 st.markdown("""
 <style>
@@ -293,8 +293,8 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
     padding:.18rem .2rem;
 }
 .hero {
-    position:relative;overflow:hidden;isolation:isolate;margin:.5rem 0 .95rem;
-    padding:clamp(1.3rem,2.7vw,2.05rem);
+    position:relative;overflow:hidden;isolation:isolate;margin:.5rem 0 .85rem;
+    padding:clamp(1.25rem,2.5vw,1.95rem);
     border-radius:20px;background:linear-gradient(112deg,#0f2b38 0%,#104d4c 65%,#13635f 100%);
     border:1px solid rgba(156,229,215,.22);
     border-bottom:4px solid #082029;
@@ -325,24 +325,58 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
 }
 .hero-copy {flex:1;min-width:260px;}
 .hero h1 {
-    margin:.35rem 0 .35rem;padding:0;color:#fff!important;
-    font-weight:760;font-size:clamp(1.8rem,3.8vw,2.8rem);line-height:1.1;letter-spacing:-.04em;
+    margin:.32rem 0 .32rem;padding:0;color:#fff!important;
+    font-weight:760;font-size:clamp(1.75rem,3.6vw,2.65rem);line-height:1.1;letter-spacing:-.04em;
 }
-.hero p {margin:0;color:#d5ebe8;max-width:52ch;font-size:.96rem;line-height:1.5;}
+.hero p {margin:0;color:#d5ebe8;max-width:56ch;font-size:.95rem;line-height:1.5;}
 .hero-tag {
     display:inline-block;padding:.24rem .68rem;border-radius:999px;
     background:rgba(255,255,255,.08);border:1px solid rgba(145,212,197,.45);
     color:#e6f7f3;font-size:.73rem;font-weight:650;letter-spacing:.02em;
 }
-.section-heading {display:flex;align-items:baseline;justify-content:space-between;gap:.6rem;margin-bottom:.35rem;}
-.section-heading h2 {
-    margin:0;padding:0;color:var(--ink);font-size:1.14rem;letter-spacing:-.025em;font-weight:730;
+
+/* 3-Step Flow Indicator Bar */
+.order-steps-strip {
+    display:grid;
+    grid-template-columns:repeat(3, minmax(0, 1fr));
+    gap:.65rem;
+    margin:0 0 .9rem;
 }
-.section-heading .aside {color:var(--muted);font-size:.78rem;}
+.order-step-pill {
+    display:flex;
+    align-items:center;
+    gap:.65rem;
+    background:linear-gradient(180deg, #ffffff 0%, #f4faf9 100%);
+    border:1px solid #d1e3e0;
+    border-bottom:3px solid #bdd5d1;
+    border-radius:14px;
+    padding:.6rem .85rem;
+    box-shadow:inset 0 1px 0 #ffffff, 0 4px 10px rgba(20, 44, 60, 0.05);
+}
+.step-num {
+    width:26px;height:26px;flex:none;border-radius:8px;
+    display:grid;place-content:center;
+    background:linear-gradient(180deg, #0b8a7d 0%, #076c62 100%);
+    color:#ffffff;font-size:.75rem;font-weight:800;
+}
+.step-meta strong {display:block;font-size:.82rem;font-weight:750;color:var(--ink);line-height:1.2;}
+.step-meta span {display:block;font-size:.72rem;color:var(--muted);line-height:1.25;margin-top:1px;}
+
+.section-heading {display:flex;align-items:baseline;justify-content:space-between;gap:.6rem;margin-bottom:.42rem;flex-wrap:wrap;}
+.section-heading h2 {
+    margin:0;padding:0;color:var(--ink);font-size:1.1rem;letter-spacing:-.025em;font-weight:740;
+}
+.section-heading .aside {color:var(--muted);font-size:.77rem;}
+.step-badge-inline {
+    display:inline-flex;align-items:center;justify-content:center;
+    padding:2px 8px;border-radius:999px;margin-right:6px;
+    background:#e3f5f2;color:#075c54;font-size:.7rem;font-weight:800;
+    vertical-align:middle;letter-spacing:.03em;
+}
 
 /* Grab / Maps-style stacked route selector */
 .route-icon-cell {
-    display:flex;align-items:center;justify-content:center;height:42px;
+    display:flex;align-items:center;justify-content:center;height:40px;
 }
 .pickup-halo {
     width:24px;height:24px;border-radius:50%;
@@ -356,20 +390,23 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
 }
 .route-dots-cell {
     display:flex;flex-direction:column;align-items:center;justify-content:center;
-    gap:4px;height:20px;
+    gap:3.5px;height:18px;
 }
 .route-dots-cell span {
     width:3.5px;height:3.5px;border-radius:50%;background:#94a3b8;display:block;
 }
 .route-divider-line {
-    height:1px;background:#dce8e8;width:100%;margin:9px 0;
+    height:1px;background:#dce8e8;width:100%;margin:7px 0;
 }
 .route-field-label {
-    font-size:.73rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;
-    color:var(--muted);margin-bottom:.15rem;
+    font-size:.71rem;font-weight:750;text-transform:uppercase;letter-spacing:.05em;
+    color:var(--muted);margin-bottom:.12rem;
 }
 .route-field-label.pickup {color:#2563eb;}
 .route-field-label.dropoff {color:#dc2626;}
+.soft-divider {
+    height:1px;background:#e1eeec;width:100%;margin:.7rem 0 .65rem;
+}
 
 /* Clickable Full-Card Food Menu (no separate button below) */
 [class*="st-key-food_slot_"] {
@@ -410,11 +447,12 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
     margin:0;
     box-shadow:0 4px 12px rgba(20, 44, 60, 0.05);
     transition:transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+    position:relative;
 }
 [class*="st-key-food_slot_"]:hover .menu-card {
-    transform:translateY(-2px);
+    transform:translateY(-3px);
     border-color:#68b8ac;
-    box-shadow:0 10px 22px rgba(20, 44, 60, 0.11);
+    box-shadow:0 12px 24px rgba(20, 44, 60, 0.12);
 }
 [class*="st-key-food_slot_"]:has(button:focus-visible) .menu-card {
     outline:3px solid #54b8ad;
@@ -423,14 +461,29 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
 .menu-card.selected {
     border:2.5px solid #08786d;
     background:linear-gradient(180deg, #ffffff 0%, #f1fbf9 100%);
-    box-shadow:0 10px 24px rgba(8, 120, 109, 0.18);
+    box-shadow:0 12px 26px rgba(8, 120, 109, 0.20);
+}
+.menu-selected-tag {
+    position:absolute;
+    top:10px;
+    right:10px;
+    z-index:5;
+    padding:4px 10px;
+    border-radius:999px;
+    background:linear-gradient(180deg, #0b8a7d 0%, #076c62 100%);
+    color:#ffffff;
+    font-size:.72rem;
+    font-weight:760;
+    letter-spacing:.02em;
+    box-shadow:0 4px 10px rgba(7, 92, 84, 0.32);
 }
 /* Uniform fixed-size photo box: auto-crops any image cleanly without stretching */
 .menu-thumb-wrap {
     width: 100%;
-    aspect-ratio: 1 / 1;
+    aspect-ratio: 4 / 3;
     overflow: hidden;
     background: #eef5f4;
+    position: relative;
 }
 .menu-thumb-wrap img {
     width:100%;
@@ -444,49 +497,75 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
     transform:scale(1.04);
 }
 .menu-body {
-    padding:.9rem 1rem 1rem;
+    padding:.85rem .95rem .95rem;
 }
 .menu-title-row {
     display:flex;
     align-items:flex-start;
     justify-content:space-between;
     gap:.6rem;
-    min-height:2.55rem;
+    min-height:2.45rem;
 }
 .menu-name {
-    font-size:1rem;
+    font-size:.98rem;
     font-weight:760;
     color:var(--ink);
     line-height:1.25;
 }
 .menu-price {
-    font-size:1rem;
-    font-weight:800;
+    font-size:.98rem;
+    font-weight:820;
     color:#08786d;
     white-space:nowrap;
 }
 .menu-desc {
-    margin-top:.32rem;
-    font-size:.82rem;
+    margin-top:.28rem;
+    font-size:.81rem;
     line-height:1.45;
     color:var(--muted);
-    min-height:2.4rem;
+    min-height:2.35rem;
     display:-webkit-box;
     -webkit-line-clamp:2;
     -webkit-box-orient:vertical;
     overflow:hidden;
 }
 
-/* Order Summary Strip inside Settings */
-.order-checkout-bar {
-    display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.8rem;
-    padding:.85rem 1.05rem;border-radius:14px;margin:.25rem 0 .8rem;
-    background:linear-gradient(180deg, #f3faf9 0%, #e7f4f2 100%);
-    border:1px solid #cce2de;border-bottom:3px solid #b5d2cd;
+/* Tactile Checkout Summary Card inside Dispatch Dock */
+.checkout-dock-card {
+    background:linear-gradient(180deg, #f3faf9 0%, #e6f4f1 100%);
+    border:1px solid #c7e0dc;
+    border-bottom:3px solid #aecfc9;
+    border-radius:15px;
+    padding:.9rem 1rem;
+    margin-bottom:.75rem;
+    box-shadow:inset 0 1px 0 #ffffff, 0 5px 14px rgba(20, 44, 60, 0.06);
 }
-.checkout-item-label {font-size:.72rem;font-weight:700;text-transform:uppercase;color:var(--muted);letter-spacing:.05em;}
-.checkout-item-val {font-size:.96rem;font-weight:760;color:var(--ink);margin-top:.12rem;}
-.checkout-price {font-size:1.24rem;font-weight:820;color:#08786d;}
+.checkout-top {
+    display:flex;
+    align-items:center;
+    gap:.8rem;
+    padding-bottom:.7rem;
+    border-bottom:1px dashed #bdd7d2;
+}
+.checkout-thumb {
+    width:54px;height:54px;flex:none;border-radius:11px;overflow:hidden;
+    border:1.5px solid #ffffff;box-shadow:0 3px 8px rgba(20, 44, 60, 0.12);
+    background:#ffffff;
+}
+.checkout-thumb img {width:100%;height:100%;object-fit:cover;display:block;}
+.checkout-item-label {font-size:.69rem;font-weight:750;text-transform:uppercase;color:var(--muted);letter-spacing:.05em;}
+.checkout-item-val {font-size:.96rem;font-weight:780;color:var(--ink);line-height:1.25;margin-top:1px;}
+.checkout-sub {font-size:.77rem;color:var(--muted);margin-top:2px;}
+.checkout-price {margin-left:auto;font-size:1.22rem;font-weight:840;color:#08786d;white-space:nowrap;}
+.checkout-chips {
+    display:flex;flex-wrap:wrap;gap:.4rem;padding-top:.65rem;
+}
+.checkout-chip {
+    display:inline-flex;align-items:center;gap:4px;
+    padding:3px 9px;border-radius:999px;
+    background:#ffffff;border:1px solid #cfe3df;
+    font-size:.73rem;font-weight:650;color:#274654;
+}
 
 .route-line {
     display:flex;align-items:center;gap:.85rem;flex-wrap:wrap;
@@ -505,21 +584,21 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
 .battery-card {
     background:linear-gradient(180deg, #f6fbfa 0%, #e9f4f2 100%);
     border:1px solid #cfe3df; border-bottom:3px solid #b5d2cd;
-    border-radius:14px; padding:.9rem 1rem; color:var(--ink);
+    border-radius:14px; padding:.82rem .95rem; color:var(--ink);
     box-shadow:inset 0 1px 0 #ffffff, 0 6px 14px rgba(20, 44, 60, 0.07);
 }
 .battery-heading {display:flex;align-items:center;justify-content:space-between;gap:.55rem;}
-.battery-heading span {font-size:.86rem;font-weight:720;}
+.battery-heading span {font-size:.83rem;font-weight:720;}
 .battery-status {
-    padding:.18rem .48rem;border-radius:999px;background:#dfefec;font-size:.72rem;font-weight:700;
+    padding:.16rem .46rem;border-radius:999px;background:#dfefec;font-size:.7rem;font-weight:700;
 }
 .battery-status.low {background:#f8ebd7;color:#815411;}
 .battery-status.critical {background:#fae2dd;color:#9a352a;}
-.battery-reading {display:flex;align-items:baseline;justify-content:space-between;margin-top:.4rem;}
-.battery-reading strong {font-size:1.56rem;letter-spacing:-.04em;line-height:1.2;}
-.battery-reading small {color:var(--muted);font-size:.8rem;}
+.battery-reading {display:flex;align-items:baseline;justify-content:space-between;margin-top:.32rem;}
+.battery-reading strong {font-size:1.38rem;letter-spacing:-.04em;line-height:1.2;}
+.battery-reading small {color:var(--muted);font-size:.78rem;}
 .battery-track {
-    height:8px;background:#d9e8e5;border-radius:999px;overflow:hidden;margin-top:.6rem;
+    height:8px;background:#d9e8e5;border-radius:999px;overflow:hidden;margin-top:.5rem;
     box-shadow:inset 0 1px 3px rgba(15, 40, 48, 0.16);
 }
 .battery-fill {height:100%;border-radius:inherit;}
@@ -545,6 +624,9 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"],
 [data-testid="stMetricLabel"] p, [data-testid="stMetricValue"] {color:var(--ink)!important;}
 [data-testid="stMetricValue"] {font-weight:720;letter-spacing:-.03em;}
 [data-testid="stImage"] img {border-radius:12px;}
+@media (max-width:768px) {
+    .order-steps-strip {grid-template-columns:1fr;gap:.45rem;}
+}
 @media (max-width:640px) {
     [data-testid="stMainBlockContainer"], .block-container {padding:4.1rem .9rem 2rem;}
     .hero {margin-top:.25rem;}
@@ -899,10 +981,11 @@ def hero(title, description, tag=None):
     )
 
 
-def section_heading(container, title, aside=""):
+def section_heading(container, title, aside="", step=None):
+    step_html = f'<span class="step-badge-inline">{escape(step)}</span>' if step else ""
     detail = f'<span class="aside">{escape(aside)}</span>' if aside else ""
     container.markdown(
-        f'<div class="section-heading"><h2>{escape(title)}</h2>{detail}</div>',
+        f'<div class="section-heading"><h2>{step_html}{escape(title)}</h2>{detail}</div>',
         unsafe_allow_html=True,
     )
 
@@ -923,16 +1006,16 @@ def route_strip(container, pickup, destination, extra=""):
     )
 
 
-def render_battery(container, remaining, capacity, heading="Robot battery"):
+def render_battery(container, remaining, capacity, heading="Robot Battery"):
     percent = 100 * remaining / capacity
     if not remaining:
         status, tone, color = "Depleted", "critical", "#b42318"
     elif percent <= 20:
         status, tone, color = "Critical", "critical", "#b42318"
     elif percent <= 40:
-        status, tone, color = "Low charge", "low", "#ad6a20"
+        status, tone, color = "Low Charge", "low", "#ad6a20"
     else:
-        status, tone, color = ("Fully charged" if remaining == capacity else "Available"), "", "#08786d"
+        status, tone, color = ("Fully Charged" if remaining == capacity else "Available"), "", "#08786d"
 
     container.markdown(
         f'<div class="battery-card">'
@@ -1307,6 +1390,7 @@ def render_receipt_card(
         unsafe_allow_html=True,
     )
 
+
 class CampusA2C(nn.Module):
     """A2C architecture used by the Colab notebook's Part 6 checkpoints."""
 
@@ -1576,7 +1660,7 @@ def place_icon(ax, icon, xy, offset, order):
 
 def draw_map(env, start, target, path, robot_xy, pedestrians=(), cars=(), show_robot=True):
     """Static 2D map for the Order preview showing Robot at Pickup and Red Pin at Destination."""
-    fig, ax = plt.subplots(figsize=(13.6, 6.9), facecolor="#f0f7f6")
+    fig, ax = plt.subplots(figsize=(10.6, 5.95), facecolor="#f0f7f6")
     ground = "#dcead1"
     ax.set_facecolor(ground)
     coords = env.node_coords
@@ -1636,15 +1720,15 @@ def draw_map(env, start, target, path, robot_xy, pedestrians=(), cars=(), show_r
         align = "right" if xy[0] > 76 else "left"
         horizontal = dx - 15 if align == "right" else dx + 15
         if node == start:
-            lbl_color, lbl_weight, lbl_size = "#1d4ed8", "bold", 8.2
+            lbl_color, lbl_weight, lbl_size = "#1d4ed8", "bold", 8.0
             horizontal = -20 if align == "right" else 20
             dy_lbl = -16
         elif node == target:
-            lbl_color, lbl_weight, lbl_size = "#b91c1c", "bold", 8.2
+            lbl_color, lbl_weight, lbl_size = "#b91c1c", "bold", 8.0
             horizontal = -20 if align == "right" else 20
             dy_lbl = -16
         else:
-            lbl_color, lbl_weight, lbl_size = "#143c42", "normal", 7.2
+            lbl_color, lbl_weight, lbl_size = "#143c42", "normal", 7.0
             dy_lbl = dy
 
         label = ax.annotate(
@@ -1673,22 +1757,22 @@ def draw_map(env, start, target, path, robot_xy, pedestrians=(), cars=(), show_r
     legend = [
         Line2D([], [], marker="o", color="#2563eb", ms=8, ls="", label="Pickup (Robot)"),
         Line2D([], [], marker="v", color="#dc2626", ms=8, ls="", label="Destination Pin"),
-        Line2D([], [], color="#64748b", lw=2, label="Covered path"),
-        Line2D([], [], color="#ad7411", lw=2, ls="--", label="Uncovered path"),
+        Line2D([], [], color="#64748b", lw=2, label="Covered Path"),
+        Line2D([], [], color="#ad7411", lw=2, ls="--", label="Uncovered Path"),
     ]
     if len(trail) > 1:
-        legend.insert(0, Line2D([], [], color="#0891b2", lw=3, label="Travelled route"))
+        legend.insert(0, Line2D([], [], color="#0891b2", lw=3, label="Travelled Route"))
     if pedestrians or cars:
         legend.extend([
             Line2D([], [], marker="$P$", color="#9a5300", ls="", label="Pedestrian"),
             Line2D([], [], marker="$C$", color="#b42318", ls="", label="Car"),
         ])
     ax.legend(handles=legend, loc="upper center", bbox_to_anchor=(.5, -.02),
-              ncol=len(legend), frameon=False, fontsize=8.8)
+              ncol=len(legend), frameon=False, fontsize=8.4)
     ax.set(xlim=(-7, 104), ylim=(0, 106), xticks=[], yticks=[])
     for spine in ax.spines.values():
         spine.set_visible(False)
-    fig.tight_layout(pad=0.7)
+    fig.tight_layout(pad=0.6)
     return fig
 
 
@@ -1701,17 +1785,17 @@ def show_map(slot, *args, **kwargs):
 
 
 OUTCOME_LABELS = {
-    "goal": "Delivery completed",
-    "ped_collision": "Delivery failed · pedestrian collision",
-    "car_collision": "Delivery failed · vehicle collision",
-    "battery_depleted": "Delivery failed · battery depleted",
-    "timeout": "Delivery timed out",
-    "wait": "Robot waited",
-    "retreat": "Robot retreated",
-    "invalid": "Invalid action",
-    "sidestep": "Robot sidestepped",
-    "sidestep_failed": "Sidestep failed",
-    "move": "Robot moved",
+    "goal": "Delivery Completed",
+    "ped_collision": "Delivery Failed · Pedestrian Collision",
+    "car_collision": "Delivery Failed · Vehicle Collision",
+    "battery_depleted": "Delivery Failed · Battery Depleted",
+    "timeout": "Delivery Timed Out",
+    "wait": "Robot Waited",
+    "retreat": "Robot Retreated",
+    "invalid": "Invalid Action",
+    "sidestep": "Robot Sidestepped",
+    "sidestep_failed": "Sidestep Failed",
+    "move": "Robot Moved",
 }
 
 
@@ -1906,7 +1990,7 @@ def draw_compare_charts(results_dict):
 
     w = 0.36
     b1 = axes[1].bar(x - w / 2, steps, width=w, label="Steps", color=TEAL_DEEP, edgecolor="#ffffff", linewidth=0.8)
-    b2 = axes[1].bar(x + w / 2, energy, width=w, label="Energy used", color=TEAL_MINT, edgecolor="#ffffff", linewidth=0.8)
+    b2 = axes[1].bar(x + w / 2, energy, width=w, label="Energy Used", color=TEAL_MINT, edgecolor="#ffffff", linewidth=0.8)
     axes[1].set_title("Steps vs Energy Used", fontsize=11, fontweight="bold", color=INK, pad=10)
     axes[1].set_xticks(x)
     axes[1].set_xticklabels(models, rotation=15, ha="right", fontsize=9)
@@ -2050,8 +2134,8 @@ def compare_winner_callout(results_dict):
 
     if best_res["outcome"] == "goal":
         title = (
-            f'Best performer: {tied[0]}' if len(tied) == 1
-            else f'Top tie: {", ".join(tied)}'
+            f'Best Performer: {tied[0]}' if len(tied) == 1
+            else f'Top Tie: {", ".join(tied)}'
         )
         desc = (
             f'Completed the delivery with {best_res["score"]:+} pts in {len(best_res["records"])} steps '
@@ -2059,7 +2143,7 @@ def compare_winner_callout(results_dict):
         )
         tone = ""
     else:
-        title = f'No model completed this delivery · Closest: {", ".join(tied)}'
+        title = f'No Model Completed This Delivery · Closest: {", ".join(tied)}'
         desc = (
             f'Highest score achieved was {best_res["score"]:+} pts '
             f'({OUTCOME_LABELS.get(best_res["outcome"], best_res["outcome"])}).'
@@ -2075,7 +2159,7 @@ def compare_winner_callout(results_dict):
 
 def export_log(result, model, key):
     st.download_button(
-        "Download delivery log",
+        "Download Delivery Log",
         data=pd.DataFrame(result["records"]).to_csv(index=False).encode("utf-8"),
         file_name=f"delivery_log_{model.lower().replace(' ', '_')}.csv",
         mime="text/csv",
@@ -2087,7 +2171,7 @@ def export_log(result, model, key):
 def export_compare_csv(results_dict, env, key):
     df = comparison_dataframe(results_dict, env)
     st.download_button(
-        "Download comparison CSV",
+        "Download Comparison CSV",
         data=df.to_csv(index=False).encode("utf-8"),
         file_name="model_comparison_results.csv",
         mime="text/csv",
@@ -2096,107 +2180,8 @@ def export_compare_csv(results_dict, env, key):
     )
 
 
-def _results_csv(relative_path):
-    """Read an optional exported Colab results CSV from the repository."""
-    path = BASE_DIR / relative_path
-    if not path.is_file():
-        st.info(f"Results file not uploaded yet: `{relative_path}`")
-        return None
-    try:
-        return pd.read_csv(path, index_col=0)
-    except (OSError, pd.errors.ParserError, UnicodeDecodeError) as exc:
-        st.warning(f"Could not read `{relative_path}`: {exc}")
-        return None
-
-
-def _results_image(relative_path, caption):
-    path = BASE_DIR / relative_path
-    if not path.is_file() and path.suffix.lower() == ".png":
-        path = path.with_suffix(".webp")
-    if path.is_file():
-        st.image(str(path), caption=caption, use_container_width=True)
-
-
-def render_results_page():
-    """Show saved Part 5 baseline and Part 6 refinement results from Colab."""
-    hero(
-        "Model results",
-        "Review the saved baseline comparison and refined A2C/DQN evaluation results.",
-        "Experiment results",
-    )
-
-    st.markdown("### Part 5 · Baseline comparison")
-    st.caption("Validation results compare the baseline agents using the shared evaluation metrics.")
-    baseline = _results_csv("5_5_all_models_comparison.csv")
-    if baseline is not None:
-        st.dataframe(baseline, use_container_width=True)
-    _results_image(
-        "part5_shortlisting/5_5_model_comparison_charts.png",
-        "Part 5 baseline model comparison",
-    )
-
-    st.markdown("### Part 6 · Refinement results")
-    st.caption("Held-out test results compare each refined agent with its own baseline.")
-    col_a2c, col_dqn = st.columns(2)
-    with col_a2c:
-        st.markdown("#### A2C")
-        a2c_test = _results_csv("6_4_a2c_before_after_test.csv")
-        if a2c_test is not None:
-            st.dataframe(a2c_test, use_container_width=True)
-        _results_image("6_4_a2c_before_after.png", "A2C before-and-after test results")
-    with col_dqn:
-        st.markdown("#### DQN")
-        dqn_test = _results_csv("6_4_dqn_before_after_test.csv")
-        if dqn_test is not None:
-            st.dataframe(dqn_test, use_container_width=True)
-        _results_image("6_4_dqn_before_after.png", "DQN before-and-after test results")
-
-    st.markdown("### Refined A2C and DQN comparison")
-    st.caption("This comparison shows held-out test performance and robustness for the refined models.")
-    refined_test = _results_csv("6_5_dqn_vs_a2c_test.csv")
-    if refined_test is not None:
-        st.dataframe(refined_test, use_container_width=True)
-    _results_image(
-        "6_5_dqn_vs_a2c_comparison.png",
-        "Refined DQN and A2C comparison across held-out test metrics and robustness scenarios",
-    )
-
-    st.markdown("### Robustness and efficiency")
-    st.caption("These tables summarize the stress scenarios and model execution costs reported in Part 6.")
-    col_a2c, col_dqn = st.columns(2)
-    with col_a2c:
-        st.markdown("#### A2C")
-        a2c_robust = _results_csv("6_3_a2c_robustness.csv")
-        if a2c_robust is not None:
-            st.dataframe(a2c_robust, use_container_width=True)
-        a2c_eff = _results_csv("6_3_a2c_efficiency.csv")
-        if a2c_eff is not None:
-            st.dataframe(a2c_eff, use_container_width=True)
-    with col_dqn:
-        st.markdown("#### DQN")
-        dqn_robust = _results_csv("6_3_dqn_robustness.csv")
-        if dqn_robust is not None:
-            st.dataframe(dqn_robust, use_container_width=True)
-        dqn_eff = _results_csv("6_3_dqn_efficiency.csv")
-        if dqn_eff is not None:
-            st.dataframe(dqn_eff, use_container_width=True)
-
-    st.markdown("### Ensemble validation comparison")
-    col_a2c, col_dqn = st.columns(2)
-    with col_a2c:
-        st.markdown("#### A2C")
-        a2c_ensemble = _results_csv("6_2_a2c_ensemble_validation.csv")
-        if a2c_ensemble is not None:
-            st.dataframe(a2c_ensemble, use_container_width=True)
-    with col_dqn:
-        st.markdown("#### DQN")
-        dqn_ensemble = _results_csv("6_2_dqn_ensemble_validation.csv")
-        if dqn_ensemble is not None:
-            st.dataframe(dqn_ensemble, use_container_width=True)
-
-
 # ==============================================================================================
-# SESSION STATE & 4-TAB TOP NAVIGATION
+# SESSION STATE & 3-TAB TOP NAVIGATION
 # ==============================================================================================
 st.session_state.setdefault("campus_page", "order")
 st.session_state.setdefault("campus_mode", "single")
@@ -2209,6 +2194,9 @@ st.session_state.setdefault("campus_compare_results", None)
 st.session_state.setdefault("campus_compare_finished", False)
 st.session_state.setdefault("campus_compare_popup", False)
 init_compare_selection()
+
+if st.session_state.campus_page not in ("order", "tracking", "summary"):
+    st.session_state.campus_page = "order"
 
 page = st.session_state.campus_page
 mode = st.session_state.campus_mode
@@ -2224,7 +2212,7 @@ has_summary = (compare_results is not None) if mode == "compare" else (result is
 logo_uri = get_logo_uri()
 render_splash_intro(logo_uri)
 logo_inner = (
-    f'<img src="{logo_uri}" alt="TAR UMT Logo"/>'
+    f'<img src="{logo_uri}" alt="TARCEats Logo"/>'
     if logo_uri
     else '<span class="brand-logo-fallback">TAR UMT</span>'
 )
@@ -2241,11 +2229,10 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-for column, (label, name, disabled) in zip(st.columns(4), (
+for column, (label, name, disabled) in zip(st.columns(3), (
     ("Order", "order", False),
     ("Live Tracking", "tracking", not has_tracking),
     ("Delivery Summary", "summary", not has_summary),
-    ("Results", "results", False),
 )):
     column.button(
         label, type="primary" if page == name else "secondary",
@@ -2255,76 +2242,98 @@ for column, (label, name, disabled) in zip(st.columns(4), (
 
 
 # ==============================================================================================
-# PAGE 1: ORDER (Full-width Delivery App Flow: Route → Live Preview Map → Menu → Model Settings)
+# PAGE 1: ORDER (Split Route+Map Studio → Canteen Menu → AI Agent & Checkout Dock)
 # ==============================================================================================
-if page == "results":
-    render_results_page()
-elif page == "order":
+if page == "order":
     hero(
-        "Order campus delivery",
-        "Pick your canteen and drop-off point, browse the menu, and dispatch a single RL model or compare multiple models side by side.",
+        "Order Campus Delivery",
+        "Pick your canteen and drop-off point, choose a meal, and dispatch a single RL agent or compare multiple models side by side.",
     )
 
-    # 1. ROUTE SELECTOR (Stacked Grab / Google Maps style)
-    with st.container(border=True, key="route_selector_card"):
-        section_heading(st, "Delivery route", "Select pickup canteen and drop-off point")
+    st.markdown(
+        '<div class="order-steps-strip">'
+        '<div class="order-step-pill"><span class="step-num">1</span>'
+        '<div class="step-meta"><strong>Set Route & Conditions</strong><span>Live map updates as you pick</span></div></div>'
+        '<div class="order-step-pill"><span class="step-num">2</span>'
+        '<div class="step-meta"><strong>Choose Your Meal</strong><span>Tap any canteen dish card</span></div></div>'
+        '<div class="order-step-pill"><span class="step-num">3</span>'
+        '<div class="step-meta"><strong>Dispatch AI Agent</strong><span>Single run or live model race</span></div></div>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
 
-        icon_col, input_col = st.columns([0.055, 0.945], vertical_alignment="center")
-        with icon_col:
-            st.markdown(
-                '<div class="route-icon-cell" style="margin-top:16px;">'
-                '<div class="pickup-halo"><div class="pickup-core"></div></div></div>',
-                unsafe_allow_html=True,
-            )
-        with input_col:
-            st.markdown('<div class="route-field-label pickup">Pickup Restaurant</div>', unsafe_allow_html=True)
-            start = st.selectbox(
-                "Pickup restaurant",
-                env.start_locations,
-                format_func=env.node_names.__getitem__,
-                label_visibility="collapsed",
-                key="order_pickup_select",
-            )
+    # 1. SIDE-BY-SIDE STUDIO: Left = Route + Conditions + Battery | Right = Live Campus Map
+    route_col, map_col = st.columns([1.0, 1.55], gap="medium")
 
-        dot_col, div_col = st.columns([0.055, 0.945], vertical_alignment="center")
-        with dot_col:
-            st.markdown(
-                '<div class="route-dots-cell"><span></span><span></span><span></span></div>',
-                unsafe_allow_html=True,
-            )
-        with div_col:
-            st.markdown('<div class="route-divider-line"></div>', unsafe_allow_html=True)
+    with route_col:
+        with st.container(border=True, key="route_selector_card"):
+            section_heading(st, "Delivery Route", "Pickup & drop-off", step="STEP 1")
 
-        icon_col2, input_col2 = st.columns([0.055, 0.945], vertical_alignment="center")
-        with icon_col2:
-            st.markdown(
-                '<div class="route-icon-cell" style="margin-top:16px;">'
-                '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">'
-                '<path d="M12 2C7.86 2 4.5 5.36 4.5 9.5C4.5 14.78 12 22 12 22C12 22 19.5 14.78 19.5 9.5C19.5 5.36 16.14 2 12 2Z" '
-                'stroke="#dc2626" stroke-width="2.1" fill="#fee2e2"/>'
-                '<circle cx="12" cy="9.5" r="2.6" fill="#dc2626"/></svg></div>',
-                unsafe_allow_html=True,
-            )
-        with input_col2:
-            st.markdown('<div class="route-field-label dropoff">Delivery Destination</div>', unsafe_allow_html=True)
-            target = st.selectbox(
-                "Delivery destination",
-                env.target_destinations,
-                format_func=env.node_names.__getitem__,
-                label_visibility="collapsed",
-                key="order_target_select",
-            )
+            icon_col, input_col = st.columns([0.11, 0.89], vertical_alignment="center")
+            with icon_col:
+                st.markdown(
+                    '<div class="route-icon-cell" style="margin-top:15px;">'
+                    '<div class="pickup-halo"><div class="pickup-core"></div></div></div>',
+                    unsafe_allow_html=True,
+                )
+            with input_col:
+                st.markdown('<div class="route-field-label pickup">Pickup Restaurant</div>', unsafe_allow_html=True)
+                start = st.selectbox(
+                    "Pickup restaurant",
+                    env.start_locations,
+                    format_func=env.node_names.__getitem__,
+                    label_visibility="collapsed",
+                    key="order_pickup_select",
+                )
 
-    # 2. FULL-WIDTH LIVE PREVIEW MAP (Robot at Pickup + Red Pin at Destination)
-    with st.container(border=True, key="order_map_card"):
-        section_heading(
-            st,
-            "Campus route preview",
-            f"Robot stationed at {env.node_names[start]}  ·  Pin set at {env.node_names[target]}",
-        )
-        show_map(st, env, start, target, [start], env.node_coords[start], show_robot=True)
+            dot_col, div_col = st.columns([0.11, 0.89], vertical_alignment="center")
+            with dot_col:
+                st.markdown(
+                    '<div class="route-dots-cell"><span></span><span></span><span></span></div>',
+                    unsafe_allow_html=True,
+                )
+            with div_col:
+                st.markdown('<div class="route-divider-line"></div>', unsafe_allow_html=True)
 
-    # 3. RESTAURANT MENU CARDS (Click card directly to select — photo, name, price, short details)
+            icon_col2, input_col2 = st.columns([0.11, 0.89], vertical_alignment="center")
+            with icon_col2:
+                st.markdown(
+                    '<div class="route-icon-cell" style="margin-top:15px;">'
+                    '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">'
+                    '<path d="M12 2C7.86 2 4.5 5.36 4.5 9.5C4.5 14.78 12 22 12 22C12 22 19.5 14.78 19.5 9.5C19.5 5.36 16.14 2 12 2Z" '
+                    'stroke="#dc2626" stroke-width="2.1" fill="#fee2e2"/>'
+                    '<circle cx="12" cy="9.5" r="2.6" fill="#dc2626"/></svg></div>',
+                    unsafe_allow_html=True,
+                )
+            with input_col2:
+                st.markdown('<div class="route-field-label dropoff">Delivery Destination</div>', unsafe_allow_html=True)
+                target = st.selectbox(
+                    "Delivery destination",
+                    env.target_destinations,
+                    format_func=env.node_names.__getitem__,
+                    label_visibility="collapsed",
+                    key="order_target_select",
+                )
+
+            st.markdown('<div class="soft-divider"></div>', unsafe_allow_html=True)
+            section_heading(st, "Campus Conditions", "Weather & traffic")
+            w_col, t_col = st.columns(2, gap="small")
+            weather = w_col.selectbox("Weather", ["Random", "Sunny", "Rainy"])
+            time_of_day = t_col.selectbox("Time of Day", ["Random", "Day", "Evening", "Night"])
+
+            st.markdown("<div style='height:.35rem'></div>", unsafe_allow_html=True)
+            render_battery(st, env.battery_capacity, env.battery_capacity, "Dispatch Battery")
+
+    with map_col:
+        with st.container(border=True, key="order_map_card"):
+            section_heading(
+                st,
+                "Campus Route Preview",
+                f"Robot at {env.node_names[start]}  ·  Pin at {env.node_names[target]}",
+            )
+            show_map(st, env, start, target, [start], env.node_coords[start], show_robot=True)
+
+    # 2. RESTAURANT MENU CARDS (Click card directly to select — photo, name, price, short details)
     canteen_menu = env.food_menus[start]
     if st.session_state.get("selected_food") not in canteen_menu:
         st.session_state.selected_food = canteen_menu[0]
@@ -2335,6 +2344,7 @@ elif page == "order":
             st,
             f"{env.node_names[start]} Menu",
             "Click a dish card to select",
+            step="STEP 2",
         )
         menu_cols = st.columns(3, gap="medium")
         for idx, (col, item_name) in enumerate(zip(menu_cols, canteen_menu)):
@@ -2345,9 +2355,11 @@ elif page == "order":
             is_selected = (food == item_name)
             img_uri = get_food_image_uri(item_name)
             selected_cls = "selected" if is_selected else ""
+            selected_badge = '<span class="menu-selected-tag">Selected ✓</span>' if is_selected else ""
 
             card_html = (
                 f'<div class="menu-card {selected_cls}">'
+                f'{selected_badge}'
                 f'<div class="menu-thumb-wrap">'
                 f'<img src="{img_uri}" alt="{escape(item_name)}"/>'
                 f'</div>'
@@ -2372,37 +2384,35 @@ elif page == "order":
                         use_container_width=True,
                     )
 
-    # 4. SIMULATION SETTINGS & FULL-WIDTH DISPATCH
+    # 3. AI AGENT SELECTION & CHECKOUT DOCK
     food_price = FOOD_CATALOG.get(food, {}).get("price", 7.00)
-    with st.container(border=True, key="order_settings_card"):
-        section_heading(st, "Simulation & dispatch settings", "Configure RL agent and campus conditions")
+    selected_food_uri = get_food_image_uri(food)
 
-        st.markdown(
-            f'<div class="order-checkout-bar">'
-            f'<div><div class="checkout-item-label">Order Summary</div>'
-            f'<div class="checkout-item-val">{escape(food)} &nbsp;·&nbsp; '
-            f'{escape(env.node_names[start])} → {escape(env.node_names[target])}</div></div>'
-            f'<div class="checkout-price">RM {food_price:.2f}</div></div>',
-            unsafe_allow_html=True,
+    with st.container(border=True, key="order_settings_card"):
+        section_heading(
+            st,
+            "AI Agent & Dispatch Dock",
+            "Choose navigation mode and send your robot",
+            step="STEP 3",
         )
 
-        settings_left, settings_right = st.columns([1.35, 1], gap="large")
+        settings_left, settings_right = st.columns([1.25, 1.0], gap="large")
         with settings_left:
             run_mode = st.radio(
-                "Evaluation mode",
-                ["Single model", "Compare models"],
+                "Evaluation Mode",
+                ["Single Model", "Compare Models"],
                 index=0 if mode == "single" else 1,
                 horizontal=True,
             )
 
-            if run_mode == "Single model":
-                model = st.selectbox("Navigation model", ALL_MODELS)
+            if run_mode == "Single Model":
+                model = st.selectbox("Navigation Model", ALL_MODELS)
                 selected_models = [model]
             else:
-                st.caption("Select models to compare under the exact same weather, time of day, and traffic:")
+                st.caption("Select models to race under the exact same weather, time of day, and traffic:")
                 c1, c2 = st.columns(2)
-                c1.button("Select all", on_click=select_all_models, use_container_width=True)
-                c2.button("Clear all", on_click=clear_all_models, use_container_width=True)
+                c1.button("Select All", on_click=select_all_models, use_container_width=True)
+                c2.button("Clear All", on_click=clear_all_models, use_container_width=True)
 
                 selected_models = []
                 chk_cols = st.columns(2)
@@ -2413,40 +2423,54 @@ elif page == "order":
                         selected_models.append(m)
 
         with settings_right:
-            w_col, t_col = st.columns(2)
-            weather = w_col.selectbox("Weather", ["Random", "Sunny", "Rainy"])
-            time_of_day = t_col.selectbox("Time of day", ["Random", "Day", "Evening", "Night"])
-            render_battery(st, env.battery_capacity, env.battery_capacity, "Dispatch battery")
+            mode_chip = selected_models[0] if (run_mode == "Single Model" and selected_models) else f"{len(selected_models)} Models Selected"
+            st.markdown(
+                f'<div class="checkout-dock-card">'
+                f'<div class="checkout-top">'
+                f'<div class="checkout-thumb"><img src="{selected_food_uri}" alt="{escape(food)}"/></div>'
+                f'<div>'
+                f'<div class="checkout-item-label">Order Summary</div>'
+                f'<div class="checkout-item-val">{escape(food)}</div>'
+                f'<div class="checkout-sub">{escape(env.node_names[start])} → {escape(env.node_names[target])}</div>'
+                f'</div>'
+                f'<div class="checkout-price">RM {food_price:.2f}</div>'
+                f'</div>'
+                f'<div class="checkout-chips">'
+                f'<span class="checkout-chip">🌤 {escape(weather)}</span>'
+                f'<span class="checkout-chip">🕒 {escape(time_of_day)}</span>'
+                f'<span class="checkout-chip">🤖 {escape(mode_chip)}</span>'
+                f'</div>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
 
-        st.markdown("<div style='height:.5rem'></div>", unsafe_allow_html=True)
-
-        if run_mode == "Single model":
-            missing_file = not model_available(selected_models[0])
-            if missing_file:
-                st.caption(
-                    f"{selected_models[0]} needs `{MODEL_FILES[selected_models[0]]}`. "
-                    "Choose Random baseline to try tracking."
+            if run_mode == "Single Model":
+                missing_file = not model_available(selected_models[0])
+                if missing_file:
+                    st.caption(
+                        f"{selected_models[0]} needs `{MODEL_FILES[selected_models[0]]}`. "
+                        "Choose Random baseline to try tracking."
+                    )
+                st.button(
+                    f"Dispatch Order · {food} (RM {food_price:.2f})",
+                    type="primary",
+                    on_click=dispatch_single,
+                    args=(start, target, food, weather, time_of_day, selected_models[0], True),
+                    disabled=missing_file,
+                    use_container_width=True,
                 )
-            st.button(
-                f"Dispatch order · {food} (RM {food_price:.2f})",
-                type="primary",
-                on_click=dispatch_single,
-                args=(start, target, food, weather, time_of_day, selected_models[0], True),
-                disabled=missing_file,
-                use_container_width=True,
-            )
-        else:
-            too_few = len(selected_models) < 2
-            if too_few:
-                st.caption("Select at least 2 available models to run a fair comparison.")
-            st.button(
-                f"Dispatch comparison ({len(selected_models)} models) · {food} (RM {food_price:.2f})",
-                type="primary",
-                on_click=dispatch_compare,
-                args=(start, target, food, weather, time_of_day, selected_models, True),
-                disabled=too_few,
-                use_container_width=True,
-            )
+            else:
+                too_few = len(selected_models) < 2
+                if too_few:
+                    st.caption("Select at least 2 available models to run a fair comparison.")
+                st.button(
+                    f"Dispatch Comparison ({len(selected_models)} Models) · RM {food_price:.2f}",
+                    type="primary",
+                    on_click=dispatch_compare,
+                    args=(start, target, food, weather, time_of_day, selected_models, True),
+                    disabled=too_few,
+                    use_container_width=True,
+                )
 
 
 # ==============================================================================================
@@ -2470,7 +2494,7 @@ elif page == "tracking":
         first_res = next(iter(compare_results.values()))
 
         hero(
-            "Comparison live tracking",
+            "Comparison Live Tracking",
             f'{order["food"]} · {len(models)} models running on identical campus conditions',
             order_id,
         )
@@ -2506,9 +2530,9 @@ elif page == "tracking":
             compare_winner_callout(compare_results)
 
         first, second, third = st.columns(3)
-        first.button("View model comparison", type="primary", on_click=navigate,
+        first.button("View Model Comparison", type="primary", on_click=navigate,
                      args=("summary", "compare"), use_container_width=True)
-        second.button("Replay comparison", on_click=replay_compare, key="cmp_replay", use_container_width=True)
+        second.button("Replay Comparison", on_click=replay_compare, key="cmp_replay", use_container_width=True)
         with third:
             export_compare_csv(compare_results, env, "cmp_tracking_csv")
 
@@ -2516,7 +2540,7 @@ elif page == "tracking":
             ranked_cmp = rank_compare_results(compare_results)
             best_name, best_res = ranked_cmp[0]
             succeeded = [name for name, r in ranked_cmp if r["outcome"] == "goal"]
-            popup_title = "Delivery complete" if succeeded else "Delivery ended"
+            popup_title = "Delivery Complete" if succeeded else "Delivery Ended"
             food_price = FOOD_CATALOG.get(order["food"], {}).get("price", 7.00)
             sub_txt = (
                 f'{len(succeeded)} of {len(ranked_cmp)} models arrived safely'
@@ -2543,7 +2567,7 @@ elif page == "tracking":
                     is_success=bool(succeeded),
                 )
                 if st.button(
-                    "View model comparison", key="cmp_success_summary",
+                    "View Model Comparison", key="cmp_success_summary",
                     type="primary",
                     on_click=navigate, args=("summary", "compare"),
                     use_container_width=True,
@@ -2570,7 +2594,7 @@ elif page == "tracking":
                 st.stop()
             st.session_state.campus_result = result
 
-        hero("Track your delivery", f'{order["food"]} · {model}', order_id)
+        hero("Track Your Delivery", f'{order["food"]} · {model}', order_id)
         route_strip(
             st, env.node_names[start], env.node_names[target],
             extra=f'{result["weather"]} · {result["time_of_day"]}',
@@ -2598,19 +2622,19 @@ elif page == "tracking":
             result_callout(result)
 
         first, second, third = st.columns(3)
-        first.button("View delivery summary", type="primary", on_click=navigate,
+        first.button("View Delivery Summary", type="primary", on_click=navigate,
                      args=("summary", "single"), use_container_width=True)
-        second.button("Replay order", on_click=replay_single, key="tracking_replay", use_container_width=True)
+        second.button("Replay Order", on_click=replay_single, key="tracking_replay", use_container_width=True)
         with third:
             export_log(result, model, "tracking_csv")
 
         if st.session_state.pop("campus_success_popup", False) and hasattr(st, "dialog"):
             food_price = FOOD_CATALOG.get(order["food"], {}).get("price", 7.00)
 
-            @st.dialog("Delivery complete")
+            @st.dialog("Delivery Complete")
             def show_delivery_success():
                 render_receipt_card(
-                    title="Delivery complete",
+                    title="Delivery Complete",
                     subtitle=f"Delivered by {model}",
                     order_id=order_id,
                     food=order["food"],
@@ -2626,7 +2650,7 @@ elif page == "tracking":
                     is_success=True,
                 )
                 if st.button(
-                    "Open delivery summary", key="success_summary",
+                    "Open Delivery Summary", key="success_summary",
                     type="primary",
                     on_click=navigate, args=("summary", "single"),
                     use_container_width=True,
@@ -2647,7 +2671,7 @@ elif page == "summary":
         first_res = next(iter(compare_results.values()))
 
         hero(
-            "Model comparison results",
+            "Model Comparison Results",
             f'{order["food"]} · {first_res["weather"]} / {first_res["time_of_day"]} · Same order & traffic seed',
             order_id,
         )
@@ -2663,18 +2687,18 @@ elif page == "summary":
         fewest_steps = min(len(r["records"]) for _, r in ranked)
 
         a, b, c, d = st.columns(4)
-        a.metric("Models compared", len(ranked))
-        b.metric("Completed deliveries", f"{success_count} / {len(ranked)}")
-        c.metric("Highest score", f"{best_score:+} pts")
-        d.metric("Fewest steps", fewest_steps)
+        a.metric("Models Compared", len(ranked))
+        b.metric("Completed Deliveries", f"{success_count} / {len(ranked)}")
+        c.metric("Highest Score", f"{best_score:+} pts")
+        d.metric("Fewest Steps", fewest_steps)
 
         with st.container(border=True, key="compare_table"):
-            section_heading(st, "Performance leaderboard", "Ranked by completion, score, steps, and energy")
+            section_heading(st, "Performance Leaderboard", "Ranked by completion, score, steps, and energy")
             df_cmp = comparison_dataframe(compare_results, env)
             st.dataframe(df_cmp, hide_index=True, use_container_width=True)
 
         with st.container(border=True, key="compare_charts"):
-            section_heading(st, "Visual comparison", "Score, efficiency, and step-by-step trajectory")
+            section_heading(st, "Visual Comparison", "Score, efficiency, and step-by-step trajectory")
             fig = draw_compare_charts(compare_results)
             try:
                 st.pyplot(fig, use_container_width=True)
@@ -2682,7 +2706,7 @@ elif page == "summary":
                 plt.close(fig)
 
         with st.container(border=True, key="compare_logs"):
-            section_heading(st, "Detailed logs by model", "Inspect each model's route and decisions")
+            section_heading(st, "Detailed Logs by Model", "Inspect each model's route and decisions")
             tabs = st.tabs([name for name, _ in ranked])
             for tab, (model_name, res) in zip(tabs, ranked):
                 with tab:
@@ -2692,15 +2716,15 @@ elif page == "summary":
                         st.markdown(f'**Route:** {" → ".join(env.node_names[n] for n in res["path"])}')
                         st.caption(
                             f'Score: {res["score"]:+} pts · Steps: {len(res["records"])} · '
-                            f'Retreats: {res["retreats"]} · Rain violations: {res["rain_violations"]}'
+                            f'Retreats: {res["retreats"]} · Rain Violations: {res["rain_violations"]}'
                         )
                     with c2:
-                        render_battery(st, res["battery"], res["capacity"], f"{model_name} finish battery")
+                        render_battery(st, res["battery"], res["capacity"], f"{model_name} Finish Battery")
                     show_log(st, res["records"])
 
         a, b, c = st.columns(3)
-        a.button("Back to live tracking", on_click=navigate, args=("tracking", "compare"), use_container_width=True)
-        b.button("Replay comparison", on_click=replay_compare, key="cmp_summary_replay", use_container_width=True)
+        a.button("Back to Live Tracking", on_click=navigate, args=("tracking", "compare"), use_container_width=True)
+        b.button("Replay Comparison", on_click=replay_compare, key="cmp_summary_replay", use_container_width=True)
         with c:
             export_compare_csv(compare_results, env, "cmp_summary_csv")
 
@@ -2709,36 +2733,36 @@ elif page == "summary":
         model = mission["model"]
         order_id = f"Order CD-{mission['seed']:08X}"
 
-        hero("Delivery summary", f'{order["food"]} · {model}', order_id)
+        hero("Delivery Summary", f'{order["food"]} · {model}', order_id)
         result_callout(result)
 
         a, b, c, d = st.columns(4)
-        a.metric("Final score", f'{result["score"]:+} pts')
-        b.metric("Delivery steps", len(result["records"]))
-        c.metric("Energy used", f'{result["initial_battery"] - result["battery"]} units')
+        a.metric("Final Score", f'{result["score"]:+} pts')
+        b.metric("Delivery Steps", len(result["records"]))
+        c.metric("Energy Used", f'{result["initial_battery"] - result["battery"]} units')
         d.metric("Retreats", result["retreats"])
 
         left, right = st.columns([1.35, 1], gap="large")
         with left:
             with st.container(border=True, key="summary_route"):
-                section_heading(st, "Route recap")
+                section_heading(st, "Route Recap")
                 route_strip(st, env.node_names[order["start"]], env.node_names[order["target"]])
                 st.write(" → ".join(env.node_names[node] for node in result["path"]))
         with right:
             with st.container(border=True):
-                section_heading(st, "Battery and conditions")
-                render_battery(st, result["battery"], result["capacity"], "Battery at finish")
+                section_heading(st, "Battery & Conditions")
+                render_battery(st, result["battery"], result["capacity"], "Battery at Finish")
                 conditions = f'{result["weather"]} · {result["time_of_day"]}'
                 if result["rainy"]:
                     conditions += f' · {result["rain_violations"]} uncovered moves'
                 st.caption(conditions)
 
         with st.container(border=True, key="summary_log"):
-            section_heading(st, "Delivery log", "Energy and decisions by step")
+            section_heading(st, "Delivery Log", "Energy and decisions by step")
             show_log(st, result["records"])
 
         a, b, c = st.columns(3)
-        a.button("Back to live map", on_click=navigate, args=("tracking", "single"), use_container_width=True)
-        b.button("Replay order", on_click=replay_single, key="summary_replay", use_container_width=True)
+        a.button("Back to Live Map", on_click=navigate, args=("tracking", "single"), use_container_width=True)
+        b.button("Replay Order", on_click=replay_single, key="summary_replay", use_container_width=True)
         with c:
             export_log(result, model, "summary_csv")
