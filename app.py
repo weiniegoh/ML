@@ -1413,7 +1413,7 @@ def render_receipt_card(
             position: relative;
             transform: translateY(-102%);
             opacity: 0;
-            animation: printReceiptOut 1.3s cubic-bezier(0.22, 1, 0.36, 1) 1.5s forwards;
+            animation: printReceiptOut 1.3s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
         }}
         .rcpt-paper::after {{
             content: "";
@@ -2525,7 +2525,7 @@ draw();
 
 def render_kpi_strip(results_dict):
     ranked = rank_compare_results(results_dict)
-    best_name, best = ranked[0]
+    best = ranked[0][1]
     done = [(n, r) for n, r in ranked if r["outcome"] == "goal"]
 
     def signature(r):
@@ -2533,45 +2533,52 @@ def render_kpi_strip(results_dict):
 
     winners = [n.split(" (")[0] for n, r in ranked if signature(r) == signature(best)]
     heading = ("Top tie" if len(winners) > 1 else "Best performer") if done else "Closest attempt"
-    diff = best["score"] - sum(r["score"] for _, r in ranked) / len(ranked)
+    top = max(r["score"] for _, r in ranked)
 
     if done:
         fast_name, fast = min(done, key=lambda x: len(x[1]["records"]))
         steps, steps_note = len(fast["records"]), f'by {fast_name.split(" (")[0]}'
     else:
-        steps, steps_note = "–", "no deliveries"
+        steps, steps_note = 0, "no deliveries"
 
-    dots = "".join(
-        f'<i class="{"ok" if r["outcome"] == "goal" else "no"}"></i>' for _, r in ranked
+    def ring(label, value, fraction, note):
+        arc = 245.04
+        fill = arc * max(0, min(1, fraction))
+        return (
+            '<div class="item"><svg viewBox="0 0 130 118" width="130">'
+            f'<circle cx="65" cy="65" r="52" fill="none" stroke="#d2dfe2" stroke-width="9" '
+            f'stroke-linecap="round" stroke-dasharray="{arc} 327" transform="rotate(135 65 65)"/>'
+            f'<circle cx="65" cy="65" r="52" fill="none" stroke="#08786d" stroke-width="9" '
+            f'stroke-linecap="round" stroke-dasharray="{fill:.1f} 327" transform="rotate(135 65 65)"/>'
+            f'<text x="65" y="73" text-anchor="middle" font-size="24" font-weight="700" fill="#08786d">{value}</text>'
+            f'</svg><b>{label}</b><small>{escape(note)}</small></div>'
+        )
+
+    rings = (
+        ring("Highest score", f"{top:+.0f}", top / 100, "out of 100 pts")
+        + ring("Fewest steps", steps if done else "–", steps / 80, steps_note)
+        + ring("Completed", f"{len(done)}/{len(ranked)}", len(done) / len(ranked), "deliveries")
     )
 
     st.markdown(
         "<style>"
-        ".kpi{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;background:#fff;border:1px solid #e0ebea;"
-        "border-radius:22px;padding:8px;box-shadow:0 8px 22px rgba(20,44,60,.07);margin:.3rem 0 1rem;}"
-        ".kpi>div{padding:16px 22px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;}"
-        ".kpi>div+div+div{border-left:1px solid #e5eeed;}"
-        ".kpi .win{background:linear-gradient(135deg,#0b8a7d,#075c54);border-radius:16px;color:#fff;}"
-        ".kpi small{font-size:.8rem;opacity:.75;}"
-        ".kpi strong{font-size:2.5rem;font-weight:550;letter-spacing:-.04em;line-height:1.1;}"
-        ".kpi .win strong{font-size:2rem;font-weight:750;}"
-        ".kpi em{font-style:normal;font-size:.76rem;font-weight:650;align-self:flex-start;"
-        "padding:3px 10px;border-radius:8px;background:#e3f5ee;color:#0b7a54;}"
-        ".kpi .win em{background:rgba(255,255,255,.18);color:#fff;}"
-        ".kpi .dots{display:flex;gap:5px;height:22px;align-items:center;}"
-        ".kpi .dots i{width:26px;height:8px;border-radius:9px;}"
-        ".kpi .ok{background:#22a57a;}.kpi .no{background:#f08a7b;}"
-        "@media(max-width:760px){.kpi{grid-template-columns:1fr 1fr;}.kpi>div+div+div{border-left:0;}}"
+        ".kpi{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;align-items:stretch;background:#fff;"
+        "border:1px solid #e0ebea;border-radius:22px;padding:8px;margin:.3rem 0 1rem;"
+        "box-shadow:0 8px 22px rgba(20,44,60,.07);}"
+        ".kpi .win{display:flex;flex-direction:column;justify-content:center;gap:10px;padding:18px 24px;"
+        "border-radius:16px;color:#fff;background:linear-gradient(135deg,#0b8a7d,#075c54);}"
+        ".kpi .win strong{font-size:2rem;font-weight:750;line-height:1.15;}"
+        ".kpi .win em{font-style:normal;font-size:.76rem;font-weight:700;align-self:flex-start;"
+        "padding:3px 10px;border-radius:8px;background:rgba(255,255,255,.18);}"
+        ".kpi .item{display:flex;flex-direction:column;align-items:center;padding:10px 6px;}"
+        ".kpi .item b{font-size:.84rem;}.kpi .item small{font-size:.73rem;color:#7c939e;}"
+        "@media(max-width:760px){.kpi{grid-template-columns:repeat(3,1fr);}.kpi .win{grid-column:1/-1;}"
+        ".kpi .item svg{width:100%;}}"
         "</style>"
         '<div class="kpi">'
         f'<div class="win"><small>🏆 {heading}</small><strong>{escape(" & ".join(winners))}</strong>'
         f'<em>{OUTCOME_LABELS.get(best["outcome"], best["outcome"])}</em></div>'
-        f'<div><small>Highest score</small><strong>{max(r["score"] for _, r in ranked):+.0f}</strong>'
-        f'<em>Winner {diff:+.0f} vs average</em></div>'
-        f'<div><small>Fewest steps</small><strong>{steps}</strong><em>{escape(steps_note)}</em></div>'
-        f'<div><small>Completed deliveries</small><strong>{len(done)} / {len(ranked)}</strong>'
-        f'<span class="dots">{dots}</span></div>'
-        "</div>",
+        f'{rings}</div>',
         unsafe_allow_html=True,
     )
 
@@ -2583,7 +2590,7 @@ def render_single_summary(result, model):
     used = result["initial_battery"] - result["battery"]
     left, capacity = result["battery"], result["capacity"]
 
-    def ring(label, value, fraction, note, color="#0e9aa7"):
+    def ring(label, value, fraction, note, color="#08786d"):
         f = max(0, min(1, fraction))
         arc = 245.04  # 270 degrees of a circle with r=52
         angle = math.radians(135 + 270 * f)
@@ -2598,24 +2605,15 @@ def render_single_summary(result, model):
             f'<b>{label}</b><small>{note}</small></div>'
         )
 
-    pct = 100 * left / capacity
-    bat_color = "#16a34a" if pct > 40 else "#d97706" if pct > 20 else "#dc2626"
-    battery_box = (
-        '<div class="ring"><svg viewBox="0 0 130 122" width="150">'
-        '<rect x="10" y="34" width="102" height="54" rx="12" fill="#fff" stroke="#142c3c" stroke-width="4"/>'
-        '<rect x="116" y="51" width="8" height="20" rx="3" fill="#142c3c"/>'
-        f'<rect x="17" y="41" width="{88 * pct / 100:.1f}" height="40" rx="6" fill="{bat_color}"/>'
-        f'</svg><b>Battery left: {pct:.0f}%</b><small>{left} / {capacity} units</small></div>'
+    rings = (
+        ring("Final score", f"{score:+}", score / 100, "out of 100 pts")
+        + ring("Delivery steps", steps, steps / 80, "out of 80 steps")
+        + ring("Energy used", used, used / max(1, result["initial_battery"]),
+               f'of {result["initial_battery"]} units')
+        + ring("Battery left", f"{100 * left / capacity:.0f}%", left / capacity,
+               f"{left} / {capacity} units")
     )
 
-    rings = (
-        ring("Final score", f"{score:+}", score / 100, "out of 100 pts",
-             "#08786d" if score >= 0 else "#c2362b")
-        + ring("Delivery steps", steps, steps / 80, "out of 80 steps", "#2563eb")
-        + ring("Energy used", used, used / max(1, result["initial_battery"]),
-               f'of {result["initial_battery"]} units', "#e8790c")
-        + battery_box
-    )
     line = [0] + [float(r["Cumulative Score"]) for r in result["records"]]
     rewards = [float(r["Reward"]) for r in result["records"]]
     places = [r["To"] for r in result["records"]]
