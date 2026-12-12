@@ -3285,9 +3285,10 @@ elif page == "summary":
         render_kpi_strip(compare_results)
 
         ranked = rank_compare_results(compare_results)
+        
 
-        with st.container(border=True, key="compare_table"):
-            render_folder_leaderboard(compare_results)
+        section_heading(st, "Performance Leaderboard", "Click a folder to see its full results")
+        render_folder_leaderboard(compare_results)
 
         render_compare_dashboard(compare_results)
 
