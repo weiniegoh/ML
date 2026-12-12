@@ -2262,6 +2262,125 @@ def draw_compare_charts(results_dict):
     fig.tight_layout(pad=1.2)
     return fig
 
+def render_folder_leaderboard(results_dict):
+    """Folder-style leaderboard. Click a folder to flip it and see the full stats."""
+    ranked = rank_compare_results(results_dict)
+
+    def signature(res):
+        return (res["outcome"] == "goal", res["score"], len(res["records"]),
+                res["initial_battery"] - res["battery"])
+
+    top_sig = signature(ranked[0][1])
+    cards = ""
+
+    for rank, (model_name, res) in enumerate(ranked, start=1):
+        name, _, kind = model_name.partition(" (")
+        kind = kind.rstrip(")")
+        if model_name == RANDOM_BASELINE:
+            name, kind = "Random", "Baseline"
+
+        if res["outcome"] != "goal":
+            tone, badge = "failed", "Failed"
+        elif signature(res) == top_sig:
+            tone, badge = "best", "Best"
+        else:
+            tone, badge = "done", "Delivered"
+
+        score = f'{int(round(res["score"])):+}'
+        outcome = OUTCOME_LABELS.get(res["outcome"], res["outcome"]).split(" · ")[-1]
+        stats = [
+            ("Final score", f"{score} pts"),
+            ("Delivery steps", len(res["records"])),
+            ("Energy used", res["initial_battery"] - res["battery"]),
+            ("Battery left", f'{res["battery"]} / {res["capacity"]}'),
+            ("Retreats", res["retreats"]),
+            ("Rain violations", res["rain_violations"]),
+        ]
+        rows = "".join(
+            f'<span class="row"><span>{label}</span><b>{value}</b></span>'
+            for label, value in stats
+        )
+
+        cards += (
+            f'<button class="folder {tone}" aria-pressed="false">'
+            f'<span class="inner">'
+            # Front
+            f'<span class="face front">'
+            f'<span class="tab"></span><span class="shell"></span><span class="paper"></span>'
+            f'<span class="pocket">'
+            f'<span class="top"><span>#{rank}</span><span class="badge">{badge}</span></span>'
+            f'<span class="name">{escape(name)}</span>'
+            f'<span class="kind">{escape(kind)}</span>'
+            f'<span class="score">{score}<small> pts</small></span>'
+            f'</span></span>'
+            # Back
+            f'<span class="face back">'
+            f'<span class="name">{escape(name)}</span>'
+            f'<span class="outcome">{escape(outcome)}</span>'
+            f'{rows}'
+            f'</span>'
+            f'</span></button>'
+        )
+
+    css = """
+    <style>
+    * {box-sizing:border-box;margin:0;padding:0;}
+    body {font-family:Inter,system-ui,sans-serif;background:transparent;color:#142c3c;}
+    .row-wrap {display:flex;gap:14px;justify-content:safe center;overflow-x:auto;padding:14px 4px;}
+    .folder {flex:1 0 180px;max-width:240px;height:256px;border:0;background:none;
+        cursor:pointer;perspective:1000px;text-align:left;font:inherit;color:inherit;}
+    .folder:focus-visible {outline:3px solid #54b8ad;outline-offset:3px;border-radius:18px;}
+    .inner {display:block;position:relative;width:100%;height:100%;
+        transform-style:preserve-3d;transition:transform .6s cubic-bezier(.22,1,.36,1);}
+    .folder.flipped .inner {transform:rotateY(180deg);}
+    .face {display:block;position:absolute;inset:0;border-radius:18px;
+        backface-visibility:hidden;-webkit-backface-visibility:hidden;}
+
+    .done   {--back:#cdeee0;--pocket:#e0f6ec;--accent:#0b7a54;}
+    .best   {--back:#54b8ad;--pocket:#08786d;--accent:#08786d;}
+    .failed {--back:#f8d3cd;--pocket:#fde5e1;--accent:#b42318;}
+
+    .tab {position:absolute;top:0;left:0;width:48%;height:34px;
+        background:var(--back);border-radius:14px 14px 0 0;}
+    .shell {position:absolute;inset:14px 0 0;background:var(--back);border-radius:6px 18px 18px 18px;}
+    .paper {position:absolute;top:28px;left:11px;right:11px;height:90px;background:#fff;
+        border-radius:12px;transition:transform .25s ease;}
+    .folder:hover .paper {transform:translateY(-8px);}
+    .pocket {display:flex;flex-direction:column;position:absolute;inset:56px 0 0;
+        padding:14px 16px;border-radius:18px;background:var(--pocket);color:var(--accent);
+        box-shadow:0 -3px 10px rgba(20,44,60,.08);}
+    .best .pocket {color:#fff;}
+    .top {display:flex;justify-content:space-between;font-size:12px;font-weight:700;}
+    .badge {padding:2px 9px;border-radius:99px;background:rgba(255,255,255,.75);color:var(--accent);}
+    .name {display:block;font-size:17px;font-weight:750;margin-top:16px;}
+    .kind {display:block;font-size:12px;opacity:.8;}
+    .score {display:block;margin-top:auto;font-size:40px;font-weight:600;letter-spacing:-.04em;}
+    .score small {font-size:14px;letter-spacing:0;}
+
+    .back {transform:rotateY(180deg);background:#fff;padding:14px 16px;
+        border:2px solid var(--back);border-top:8px solid var(--pocket);}
+    .best.folder .back {border-color:#08786d;}
+    .back .name {margin-top:0;font-size:15px;}
+    .outcome {display:block;font-size:12px;font-weight:700;color:var(--accent);margin:2px 0 8px;}
+    .row {display:flex;justify-content:space-between;font-size:12px;color:#536b78;
+        padding:5px 0;border-top:1px solid #edf3f3;}
+    .row b {color:#142c3c;}
+    @media (prefers-reduced-motion:reduce) {.inner,.paper {transition:none;}}
+    </style>
+    """
+
+    script = """
+    <script>
+    document.querySelectorAll(".folder").forEach(card => {
+        card.addEventListener("click", () => {
+            const on = card.classList.toggle("flipped");
+            card.setAttribute("aria-pressed", on);
+        });
+    });
+    </script>
+    """
+
+    components.html(f'{css}<div class="row-wrap">{cards}</div>{script}', height=300)
 
 def navigate(page, mode=None):
     if mode is not None:
@@ -2991,9 +3110,8 @@ elif page == "summary":
         d.metric("Fewest Steps", fewest_steps)
 
         with st.container(border=True, key="compare_table"):
-            section_heading(st, "Performance Leaderboard", "Ranked by completion, score, steps, and energy")
-            df_cmp = comparison_dataframe(compare_results, env)
-            st.dataframe(df_cmp, hide_index=True, use_container_width=True)
+            section_heading(st, "Performance Leaderboard", "Click a folder to see its full results")
+            render_folder_leaderboard(compare_results)
 
         with st.container(border=True, key="compare_charts"):
             section_heading(st, "Visual Comparison", "Score, efficiency, and step-by-step trajectory")
