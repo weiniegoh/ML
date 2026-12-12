@@ -2289,11 +2289,18 @@ def render_folder_leaderboard(results_dict):
 
         score = f'{int(round(res["score"])):+}'
         outcome = OUTCOME_LABELS.get(res["outcome"], res["outcome"]).split(" · ")[-1]
+        pct = 100 * res["battery"] / res["capacity"]
+        icon = (
+            '<svg width="24" height="12" viewBox="0 0 24 12" style="vertical-align:-2px">'
+            '<rect x="1" y="1" width="19" height="10" rx="2" fill="none" stroke="#142c3c" stroke-width="1.5"/>'
+            '<rect x="21" y="4" width="2" height="4" fill="#142c3c"/>'
+            f'<rect x="3" y="3" width="{15 * pct / 100:.1f}" height="6" fill="#16a34a"/></svg>'
+        )
         stats = [
             ("Final score", f"{score} pts"),
             ("Delivery steps", len(res["records"])),
             ("Energy used", res["initial_battery"] - res["battery"]),
-            ("Battery left", f'{res["battery"]} / {res["capacity"]}'),
+            ("Battery left", f'{icon} {res["battery"]}/{res["capacity"]}'),
             ("Retreats", res["retreats"]),
             ("Rain violations", res["rain_violations"]),
         ]
@@ -2591,15 +2598,23 @@ def render_single_summary(result, model):
             f'<b>{label}</b><small>{note}</small></div>'
         )
 
-    # 圈圈的满格值：score 用 100，steps 用 20，可以自己改
+    pct = 100 * left / capacity
+    bat_color = "#16a34a" if pct > 40 else "#d97706" if pct > 20 else "#dc2626"
+    battery_box = (
+        '<div class="ring"><svg viewBox="0 0 130 122" width="150">'
+        '<rect x="10" y="34" width="102" height="54" rx="12" fill="#fff" stroke="#142c3c" stroke-width="4"/>'
+        '<rect x="116" y="51" width="8" height="20" rx="3" fill="#142c3c"/>'
+        f'<rect x="17" y="41" width="{88 * pct / 100:.1f}" height="40" rx="6" fill="{bat_color}"/>'
+        f'</svg><b>Battery left: {pct:.0f}%</b><small>{left} / {capacity} units</small></div>'
+    )
+
     rings = (
         ring("Final score", f"{score:+}", score / 100, "out of 100 pts",
-             "#0e9aa7" if score >= 0 else "#c2473a")
-        + ring("Delivery steps", steps, steps / 80, "out of 80 steps")
+             "#08786d" if score >= 0 else "#c2362b")
+        + ring("Delivery steps", steps, steps / 80, "out of 80 steps", "#2563eb")
         + ring("Energy used", used, used / max(1, result["initial_battery"]),
-               f'of {result["initial_battery"]} units')
-        + ring("Battery left", f"{100 * left / capacity:.0f}%", left / capacity,
-               f"{left} / {capacity} units")
+               f'of {result["initial_battery"]} units', "#e8790c")
+        + battery_box
     )
     line = [0] + [float(r["Cumulative Score"]) for r in result["records"]]
     rewards = [float(r["Reward"]) for r in result["records"]]
@@ -2619,7 +2634,7 @@ h3 {font-size:16px;font-weight:650;}
 .rings {display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:12px;}
 .ring {display:flex;flex-direction:column;align-items:center;gap:3px;}
 .ring b {font-size:13px;} .ring small {font-size:11px;color:#7c939e;}
-.base {fill:none;stroke:#e4f0f1;stroke-width:8;stroke-linecap:round;}
+.base {fill:none;stroke:#d2dfe2;stroke-width:9;stroke-linecap:round;}
 .ring text {font-size:24px;font-weight:700;}
 </style>
 <div style="padding:4px 8px 14px">
@@ -2769,7 +2784,7 @@ def compare_winner_callout(results_dict):
     if best_res["outcome"] == "goal":
         title = (
             f'Best Performer: {tied[0]}' if len(tied) == 1
-            else f'Top Tie: {", ".join(tied)}'
+            else f'Top Model: {", ".join(tied)}'
         )
         desc = (
             f'Completed the delivery with {best_res["score"]:+} pts in {len(best_res["records"])} steps '
@@ -3423,6 +3438,11 @@ elif page == "summary":
         order_id = f"Order CD-{mission['seed']:08X}"
 
         hero("Delivery Summary", f'{order["food"]} · {model}', order_id, mascot_uri=hero_robot_uri)
+
+        route_strip(
+            st, env.node_names[order["start"]], env.node_names[order["target"]],
+            extra=f'{len(result["records"])} delivery steps',
+        )
         
         render_single_summary(result, model)
 
