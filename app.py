@@ -2567,6 +2567,72 @@ def render_kpi_strip(results_dict):
         unsafe_allow_html=True,
     )
 
+def render_single_summary(result, model):
+    ok = result["outcome"] == "goal"
+    used = result["initial_battery"] - result["battery"]
+    pct = 100 * result["battery"] / result["capacity"]
+
+    steps = ""
+    for r in result["records"]:
+        tone = "good" if r["Reward"] > 0 else "bad"
+        label = OUTCOME_LABELS.get(r["Outcome"], r["Outcome"]).split(" · ")[-1]
+        steps += (
+            f'<div class="sf {tone}"><div class="sf-body">'
+            f'<small>Step {r["Step"]}</small>'
+            f'<b>{escape(r["To"])}</b>'
+            f'<small>from {escape(r["From"])}</small>'
+            f'<strong>{r["Reward"]:+.0f}</strong>'
+            f'<small>{escape(label)}, energy {r["Energy Used"]}</small>'
+            f'</div></div>'
+        )
+
+    rain = f'<span>{result["rain_violations"]} uncovered moves</span>' if result["rainy"] else ""
+
+    st.markdown(
+        "<style>"
+        ".ss{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;background:#fff;border:1px solid #e0ebea;"
+        "border-radius:22px;padding:8px;box-shadow:0 8px 22px rgba(20,44,60,.07);margin:.3rem 0 1.2rem;}"
+        ".ss>div{padding:16px 22px;display:flex;flex-direction:column;gap:6px;}"
+        ".ss .main{border-radius:16px;color:#fff;background:linear-gradient(135deg,#0b8a7d,#075c54);}"
+        ".ss .main.fail{background:linear-gradient(135deg,#d9594a,#a6382c);}"
+        ".ss strong{font-size:2.3rem;font-weight:550;letter-spacing:-.04em;line-height:1.15;}"
+        ".ss .main strong{font-size:1.45rem;font-weight:750;}"
+        ".journey{display:flex;flex-wrap:wrap;gap:14px;margin:.4rem 0 1.2rem;}"
+        ".sf{flex:0 1 190px;position:relative;padding-top:12px;}"
+        ".sf::before{content:'';position:absolute;top:0;left:0;width:46%;height:26px;"
+        "border-radius:12px 12px 0 0;background:var(--back);}"
+        ".sf-body{position:relative;display:flex;flex-direction:column;gap:3px;height:100%;"
+        "padding:14px 16px;border-radius:6px 16px 16px 16px;background:var(--face);"
+        "border-top:7px solid var(--back);color:#142c3c;}"
+        ".sf strong{font-size:1.9rem;font-weight:600;color:var(--ink);}"
+        ".sf.good{--back:#bfe8d6;--face:#e0f6ec;--ink:#0b7a54;}"
+        ".sf.bad{--back:#f5c5bd;--face:#fde5e1;--ink:#b42318;}"
+        ".cond{background:#fff;border:1px solid #e0ebea;border-radius:20px;padding:18px 22px;margin-bottom:1rem;}"
+        ".cond .bar{height:12px;border-radius:99px;background:#e6efee;margin:10px 0;overflow:hidden;}"
+        ".cond .bar i{display:block;height:100%;background:#08786d;}"
+        ".cond .chips{display:flex;flex-wrap:wrap;gap:8px;}"
+        ".cond .chips span{padding:3px 11px;border-radius:99px;background:#eef5f4;font-size:.78rem;}"
+        "@media(max-width:760px){.ss{grid-template-columns:1fr 1fr;}.sf{flex:1 1 140px;}}"
+        "</style>"
+        '<div class="ss">'
+        f'<div class="main {"" if ok else "fail"}"><small>{escape(model)}</small>'
+        f'<strong>{escape(OUTCOME_LABELS.get(result["outcome"], result["outcome"]))}</strong></div>'
+        f'<div><small>Final score</small><strong>{result["score"]:+.0f}</strong></div>'
+        f'<div><small>Delivery steps</small><strong>{len(result["records"])}</strong></div>'
+        f'<div><small>Energy used</small><strong>{used}</strong></div>'
+        '</div>'
+        '<h4>Delivery Journey</h4>'
+        f'<div class="journey">{steps}</div>'
+        '<div class="cond">'
+        f'<b>Battery at finish: {result["battery"]} / {result["capacity"]} units</b>'
+        f'<div class="bar"><i style="width:{pct:.1f}%"></i></div>'
+        f'<div class="chips"><span>{escape(result["weather"])}</span>'
+        f'<span>{escape(result["time_of_day"])}</span>'
+        f'<span>{result["retreats"]} retreats</span>{rain}</div>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
+
 def navigate(page, mode=None):
     if mode is not None:
         st.session_state.campus_mode = mode
@@ -3321,31 +3387,10 @@ elif page == "summary":
         order_id = f"Order CD-{mission['seed']:08X}"
 
         hero("Delivery Summary", f'{order["food"]} · {model}', order_id, mascot_uri=hero_robot_uri)
-        result_callout(result)
+        
+        render_single_summary(result, model)
 
-        a, b, c, d = st.columns(4)
-        a.metric("Final Score", f'{result["score"]:+} pts')
-        b.metric("Delivery Steps", len(result["records"]))
-        c.metric("Energy Used", f'{result["initial_battery"] - result["battery"]} units')
-        d.metric("Retreats", result["retreats"])
-
-        left, right = st.columns([1.35, 1], gap="large")
-        with left:
-            with st.container(border=True, key="summary_route"):
-                section_heading(st, "Route Recap")
-                route_strip(st, env.node_names[order["start"]], env.node_names[order["target"]])
-                st.write(" → ".join(env.node_names[node] for node in result["path"]))
-        with right:
-            with st.container(border=True):
-                section_heading(st, "Battery & Conditions")
-                render_battery(st, result["battery"], result["capacity"], "Battery at Finish")
-                conditions = f'{result["weather"]} · {result["time_of_day"]}'
-                if result["rainy"]:
-                    conditions += f' · {result["rain_violations"]} uncovered moves'
-                st.caption(conditions)
-
-        with st.container(border=True, key="summary_log"):
-            section_heading(st, "Delivery Log", "Energy and decisions by step")
+        with st.expander("View full delivery log"):
             show_log(st, result["records"])
 
         a, b, c = st.columns(3)
