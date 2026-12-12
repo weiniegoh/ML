@@ -2562,9 +2562,8 @@ def render_kpi_strip(results_dict):
 
     st.markdown(
         "<style>"
-        ".kpi{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;align-items:stretch;background:#fff;"
-        "border:1px solid #e0ebea;border-radius:22px;padding:8px;margin:.3rem 0 1rem;"
-        "box-shadow:0 8px 22px rgba(20,44,60,.07);}"
+        ".kpi{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;align-items:stretch;"
+        "margin:.3rem 0 1rem;}"
         ".kpi .win{display:flex;flex-direction:column;justify-content:center;gap:10px;padding:18px 24px;"
         "border-radius:16px;color:#fff;background:linear-gradient(135deg,#0b8a7d,#075c54);}"
         ".kpi .win strong{font-size:2rem;font-weight:750;line-height:1.15;}"
