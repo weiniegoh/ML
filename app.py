@@ -2622,7 +2622,7 @@ h3 {font-size:16px;font-weight:650;}
 .base {fill:none;stroke:#e4f0f1;stroke-width:8;stroke-linecap:round;}
 .ring text {font-size:24px;font-weight:700;}
 </style>
-<div class="card">
+<div style="padding:4px 8px 14px">
   <div class="head"><h3>__MODEL__</h3><span class="pill">__OUTCOME__</span></div>
   <div class="sub">__CONDITIONS__</div>
   <div class="rings">__RINGS__</div>
