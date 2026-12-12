@@ -1375,9 +1375,9 @@ const MODEL_STYLE = {
   "SARSA":                 { color: "#7c3aed", dark: "#3b0764", light: "#ddd6fe", short: "SARSA" },
   "SARSA (Baseline)":      { color: "#7c3aed", dark: "#3b0764", light: "#ddd6fe", short: "SARSA" },
   "A2C":                   { color: "#ea580c", dark: "#7c2d12", light: "#fed7aa", short: "A2C" },
-  "A2C (Refined)":         { color: "#ea580c", dark: "#7c2d12", light: "#fed7aa", short: "A2C" },
+  "A2C (Ensemble)":         { color: "#ea580c", dark: "#7c2d12", light: "#fed7aa", short: "A2C" },
   "DQN":                   { color: "#059669", dark: "#064e3b", light: "#a7f3d0", short: "DQN" },
-  "DQN (Refined)":         { color: "#059669", dark: "#064e3b", light: "#a7f3d0", short: "DQN" },
+  "DQN (Ensemble)":         { color: "#059669", dark: "#064e3b", light: "#a7f3d0", short: "DQN" },
   "REINFORCE":             { color: "#059669", dark: "#064e3b", light: "#a7f3d0", short: "RF" },
   "Random baseline":       { color: "#e11d48", dark: "#881337", light: "#fecdd3", short: "RND" }
 };

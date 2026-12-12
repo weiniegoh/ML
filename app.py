@@ -34,17 +34,18 @@ from campus_player import (
 
 # Place these four final model artifacts next to app.py in the GitHub repository.
 # Q-Learning and SARSA are the Part 5 baselines; A2C and DQN are the Part 6 refined models.
+# Q-Learning and SARSA are the Part 5 baselines; A2C and DQN are the Part 6 3-seed ensembles.
 MODEL_FILES = {
     "Q-Learning (Baseline)": "qlearn_seed_42.npz",
     "SARSA (Baseline)": "sarsa_seed_42.pkl",
-    "A2C (Refined)": "tuned_a2c_seed_42.pt",
-    "DQN (Refined)": "tuned_dqn_seed_42.pt",
+    "A2C (Ensemble)": ("tuned_a2c_seed_42.pt", "tuned_a2c_seed_43.pt", "tuned_a2c_seed_44.pt"),
+    "DQN (Ensemble)": ("tuned_dqn_seed_42.pt", "tuned_dqn_seed_43.pt", "tuned_dqn_seed_44.pt"),
 }
 MODEL_TYPES = {
     "Q-Learning (Baseline)": "q_table",
     "SARSA (Baseline)": "sarsa_pickle",
-    "A2C (Refined)": "a2c_checkpoint",
-    "DQN (Refined)": "dqn_checkpoint",
+    "A2C (Ensemble)": "a2c_ensemble",
+    "DQN (Ensemble)": "dqn_ensemble",
 }
 RANDOM_BASELINE = "Random baseline"
 ALL_MODELS = [*MODEL_FILES, RANDOM_BASELINE]
@@ -1168,9 +1169,20 @@ def render_splash_intro(logo_uri):
     )
 
 
-def model_available(model):
-    return model == RANDOM_BASELINE or (BASE_DIR / MODEL_FILES[model]).is_file()
+def _model_paths(model):
+    entry = MODEL_FILES[model]
+    names = (entry,) if isinstance(entry, str) else tuple(entry)
+    return [BASE_DIR / name for name in names]
 
+
+def missing_model_files(model):
+    if model == RANDOM_BASELINE:
+        return []
+    return [path.name for path in _model_paths(model) if not path.is_file()]
+
+
+def model_available(model):
+    return not missing_model_files(model)
 
 def init_compare_selection():
     for m in ALL_MODELS:
@@ -1718,16 +1730,19 @@ def load_neural_model(path, modified_ns, model_type):
 
 
 def model_table(model, env):
-    """Load the selected table or neural policy; kept as a wrapper for existing app flow."""
+    """Load the selected table, neural policy, or 3-seed neural ensemble."""
     if model == RANDOM_BASELINE:
         return None
 
-    path = BASE_DIR / MODEL_FILES[model]
-    if not path.is_file():
-        raise ValueError(f"Place {path.name} next to app.py, or select Random baseline.")
+    missing = missing_model_files(model)
+    if missing:
+        raise ValueError(f"Place {', '.join(missing)} next to app.py, or select Random baseline.")
+
     model_type = MODEL_TYPES[model]
+    paths = _model_paths(model)
     try:
         if model_type == "q_table":
+            path = paths[0]
             policy = load_numpy_model(str(path), path.stat().st_mtime_ns)
             expected_shape = tuple(int(space.n) for space in env.observation_space.spaces) + (
                 int(env.action_space.n),
@@ -1739,25 +1754,31 @@ def model_table(model, env):
                 )
             return policy
         if model_type == "sarsa_pickle":
+            path = paths[0]
             policy = load_sarsa_model(str(path), path.stat().st_mtime_ns)
             policy["num_actions"] = int(env.action_space.n)
             return policy
 
-        policy = load_neural_model(str(path), path.stat().st_mtime_ns, model_type)
+        single_kind = "a2c_checkpoint" if model_type in ("a2c_checkpoint", "a2c_ensemble") else "dqn_checkpoint"
         expected_state_sizes = tuple(int(space.n) for space in env.observation_space.spaces)
-        if policy["state_sizes"] != expected_state_sizes or policy["num_actions"] != int(env.action_space.n):
-            raise ValueError(
-                f"{path.name} was trained for state sizes {policy['state_sizes']} and "
-                f"{policy['num_actions']} actions, but this environment uses "
-                f"{expected_state_sizes} and {env.action_space.n} actions."
-            )
-        return policy
+        networks = []
+        for path in paths:
+            loaded = load_neural_model(str(path), path.stat().st_mtime_ns, single_kind)
+            if loaded["state_sizes"] != expected_state_sizes or loaded["num_actions"] != int(env.action_space.n):
+                raise ValueError(
+                    f"{path.name} was trained for state sizes {loaded['state_sizes']} and "
+                    f"{loaded['num_actions']} actions, but this environment uses "
+                    f"{expected_state_sizes} and {env.action_space.n} actions."
+                )
+            networks.append(loaded["network"])
+
+        return {"kind": model_type, "networks": networks}
     except (OSError, ValueError, KeyError, EOFError, BadZipFile) as exc:
-        raise ValueError(f"Could not load {path.name}: {exc}") from exc
+        raise ValueError(f"Could not load {model}: {exc}") from exc
 
 
 def choose_action(env, state, policy, rng):
-    """Choose a legal action using the selected model's native representation."""
+    """Choose a legal action using the selected model or multi-seed ensemble."""
     valid = env.valid_actions(state[0])
     if policy is None:
         return rng.choice(valid)
@@ -1768,11 +1789,20 @@ def choose_action(env, state, policy, rng):
         row = policy["q"].get(tuple(int(x) for x in state))
         scores = (np.zeros(policy["num_actions"], dtype=np.float32) if row is None else np.asarray(row))[valid]
     else:
-        network = policy["network"]
         observation = torch.as_tensor([state], dtype=torch.long)
+        valid_idx = torch.as_tensor(valid, dtype=torch.long)
+        is_a2c = policy["kind"] in ("a2c_checkpoint", "a2c_ensemble")
         with torch.inference_mode():
-            output = network(observation)
-            scores = (output[0][0] if policy["kind"] == "a2c_checkpoint" else output[0]).numpy()[valid]
+            member_scores = []
+            for network in policy["networks"]:
+                output = network(observation)
+                raw = output[0][0] if is_a2c else output[0]
+                legal_raw = raw[valid_idx]
+                if policy["kind"] == "a2c_ensemble":
+                    member_scores.append(torch.softmax(legal_raw, dim=-1).numpy())
+                else:
+                    member_scores.append(legal_raw.numpy())
+            scores = np.mean(member_scores, axis=0)
 
     best = np.flatnonzero(scores == np.max(scores))
     if best.size == 0:
@@ -3121,8 +3151,9 @@ if page == "order":
                 selected_models = []
                 chk_cols = st.columns(2)
                 for idx, m in enumerate(ALL_MODELS):
-                    avail = model_available(m)
-                    lbl = m if avail else f"{m} (missing {MODEL_FILES[m]})"
+                    missing = missing_model_files(m)
+                    avail = not missing
+                    lbl = m if avail else f"{m} (missing {', '.join(missing)})"
                     if chk_cols[idx % 2].checkbox(
                         lbl,
                         key=f"cmp_chk_{m}",
@@ -3159,10 +3190,11 @@ if page == "order":
             )
 
             if run_mode == "Single Model":
-                missing_file = not model_available(selected_models[0])
+                missing_list = missing_model_files(selected_models[0])
+                missing_file = bool(missing_list)
                 if missing_file:
                     st.caption(
-                        f"{selected_models[0]} needs `{MODEL_FILES[selected_models[0]]}`. "
+                        f"{selected_models[0]} needs `{', '.join(missing_list)}`. "
                         "Choose Random baseline to try tracking."
                     )
                 st.button(
