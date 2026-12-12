@@ -20,6 +20,7 @@ import torch
 from torch import nn
 import streamlit as st
 import streamlit.components.v1 as components
+import math
 
 from campus_environment import make_env
 from campus_player import (
@@ -2568,70 +2569,105 @@ def render_kpi_strip(results_dict):
     )
 
 def render_single_summary(result, model):
+    import json
     ok = result["outcome"] == "goal"
+    score = int(round(result["score"]))
+    steps = len(result["records"])
     used = result["initial_battery"] - result["battery"]
-    pct = 100 * result["battery"] / result["capacity"]
+    left, capacity = result["battery"], result["capacity"]
 
-    steps = ""
-    for r in result["records"]:
-        tone = "good" if r["Reward"] > 0 else "bad"
-        label = OUTCOME_LABELS.get(r["Outcome"], r["Outcome"]).split(" · ")[-1]
-        steps += (
-            f'<div class="sf {tone}"><div class="sf-body">'
-            f'<small>Step {r["Step"]}</small>'
-            f'<b>{escape(r["To"])}</b>'
-            f'<small>from {escape(r["From"])}</small>'
-            f'<strong>{r["Reward"]:+.0f}</strong>'
-            f'<small>{escape(label)}, energy {r["Energy Used"]}</small>'
-            f'</div></div>'
+    def ring(label, value, fraction, note, color="#0e9aa7"):
+        f = max(0, min(1, fraction))
+        arc = 245.04  # 270 degrees of a circle with r=52
+        angle = math.radians(135 + 270 * f)
+        x, y = 65 + 52 * math.cos(angle), 65 + 52 * math.sin(angle)
+        return (
+            '<div class="ring"><svg viewBox="0 0 130 122" width="150">'
+            f'<circle cx="65" cy="65" r="52" class="base" stroke-dasharray="{arc} 327" transform="rotate(135 65 65)"/>'
+            f'<circle cx="65" cy="65" r="52" class="base" style="stroke:{color}" '
+            f'stroke-dasharray="{arc * f:.1f} 327" transform="rotate(135 65 65)"/>'
+            f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4" fill="#fff" stroke="{color}" stroke-width="2.5"/>'
+            f'<text x="65" y="73" text-anchor="middle" style="fill:{color}">{value}</text></svg>'
+            f'<b>{label}</b><small>{note}</small></div>'
         )
 
-    rain = f'<span>{result["rain_violations"]} uncovered moves</span>' if result["rainy"] else ""
-
-    st.markdown(
-        "<style>"
-        ".ss{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;background:#fff;border:1px solid #e0ebea;"
-        "border-radius:22px;padding:8px;box-shadow:0 8px 22px rgba(20,44,60,.07);margin:.3rem 0 1.2rem;}"
-        ".ss>div{padding:16px 22px;display:flex;flex-direction:column;gap:6px;}"
-        ".ss .main{border-radius:16px;color:#fff;background:linear-gradient(135deg,#0b8a7d,#075c54);}"
-        ".ss .main.fail{background:linear-gradient(135deg,#d9594a,#a6382c);}"
-        ".ss strong{font-size:2.3rem;font-weight:550;letter-spacing:-.04em;line-height:1.15;}"
-        ".ss .main strong{font-size:1.45rem;font-weight:750;}"
-        ".journey{display:flex;flex-wrap:wrap;gap:14px;margin:.4rem 0 1.2rem;}"
-        ".sf{flex:0 1 190px;position:relative;padding-top:12px;}"
-        ".sf::before{content:'';position:absolute;top:0;left:0;width:46%;height:26px;"
-        "border-radius:12px 12px 0 0;background:var(--back);}"
-        ".sf-body{position:relative;display:flex;flex-direction:column;gap:3px;height:100%;"
-        "padding:14px 16px;border-radius:6px 16px 16px 16px;background:var(--face);"
-        "border-top:7px solid var(--back);color:#142c3c;}"
-        ".sf strong{font-size:1.9rem;font-weight:600;color:var(--ink);}"
-        ".sf.good{--back:#bfe8d6;--face:#e0f6ec;--ink:#0b7a54;}"
-        ".sf.bad{--back:#f5c5bd;--face:#fde5e1;--ink:#b42318;}"
-        ".cond{background:#fff;border:1px solid #e0ebea;border-radius:20px;padding:18px 22px;margin-bottom:1rem;}"
-        ".cond .bar{height:12px;border-radius:99px;background:#e6efee;margin:10px 0;overflow:hidden;}"
-        ".cond .bar i{display:block;height:100%;background:#08786d;}"
-        ".cond .chips{display:flex;flex-wrap:wrap;gap:8px;}"
-        ".cond .chips span{padding:3px 11px;border-radius:99px;background:#eef5f4;font-size:.78rem;}"
-        "@media(max-width:760px){.ss{grid-template-columns:1fr 1fr;}.sf{flex:1 1 140px;}}"
-        "</style>"
-        '<div class="ss">'
-        f'<div class="main {"" if ok else "fail"}"><small>{escape(model)}</small>'
-        f'<strong>{escape(OUTCOME_LABELS.get(result["outcome"], result["outcome"]))}</strong></div>'
-        f'<div><small>Final score</small><strong>{result["score"]:+.0f}</strong></div>'
-        f'<div><small>Delivery steps</small><strong>{len(result["records"])}</strong></div>'
-        f'<div><small>Energy used</small><strong>{used}</strong></div>'
-        '</div>'
-        '<h4>Delivery Journey</h4>'
-        f'<div class="journey">{steps}</div>'
-        '<div class="cond">'
-        f'<b>Battery at finish: {result["battery"]} / {result["capacity"]} units</b>'
-        f'<div class="bar"><i style="width:{pct:.1f}%"></i></div>'
-        f'<div class="chips"><span>{escape(result["weather"])}</span>'
-        f'<span>{escape(result["time_of_day"])}</span>'
-        f'<span>{result["retreats"]} retreats</span>{rain}</div>'
-        '</div>',
-        unsafe_allow_html=True,
+    # 圈圈的满格值：score 用 100，steps 用 20，可以自己改
+    rings = (
+        ring("Final score", f"{score:+}", score / 100, "out of 100 pts",
+             "#0e9aa7" if score >= 0 else "#c2473a")
+        + ring("Delivery steps", steps, steps / 80, "out of 80 steps")
+        + ring("Energy used", used, used / max(1, result["initial_battery"]),
+               f'of {result["initial_battery"]} units')
+        + ring("Battery left", f"{100 * left / capacity:.0f}%", left / capacity,
+               f"{left} / {capacity} units")
     )
+    line = [0] + [float(r["Cumulative Score"]) for r in result["records"]]
+    rewards = [float(r["Reward"]) for r in result["records"]]
+    places = [r["To"] for r in result["records"]]
+
+    html = """
+<style>
+* {box-sizing:border-box;margin:0;padding:0;}
+body {font-family:Inter,system-ui,sans-serif;color:#142c3c;}
+.card {background:#fff;border:1px solid #e0ebea;border-radius:20px;padding:18px 20px;
+  margin:4px 4px 14px;box-shadow:0 6px 18px rgba(20,44,60,.06);}
+.head {display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+h3 {font-size:16px;font-weight:650;}
+.pill {font-size:12px;font-weight:700;padding:4px 12px;border-radius:99px;
+  background:__BG__;color:__FG__;}
+.sub {font-size:12px;color:#536b78;margin-top:5px;}
+.rings {display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:12px;}
+.ring {display:flex;flex-direction:column;align-items:center;gap:3px;}
+.ring b {font-size:13px;} .ring small {font-size:11px;color:#7c939e;}
+.base {fill:none;stroke:#e4f0f1;stroke-width:8;stroke-linecap:round;}
+.ring text {font-size:24px;font-weight:700;}
+</style>
+<div class="card">
+  <div class="head"><h3>__MODEL__</h3><span class="pill">__OUTCOME__</span></div>
+  <div class="sub">__CONDITIONS__</div>
+  <div class="rings">__RINGS__</div>
+</div>
+<div class="card"><h3>Reward over time</h3><svg id="plot" width="100%" height="240"></svg></div>
+<script>
+const line = __LINE__, rewards = __REWARDS__, places = __PLACES__;
+const svg = document.getElementById("plot");
+function draw() {
+  const W = svg.clientWidth, n = Math.max(1, line.length - 1);
+  const lo = Math.min(0, ...line), hi = Math.max(1, ...line);
+  const X = i => 40 + i / n * (W - 70);
+  const Y = v => 30 + (hi - v) / (hi - lo) * 165;
+  const path = line.map((v, i) => i ? `H${X(i)}V${Y(v)}` : `M${X(0)},${Y(v)}`).join("");
+  let s = `<path d="${path}V${Y(0)}H${X(0)}Z" fill="#0e9aa7" opacity=".1"/>
+    <line x1="${X(0)}" x2="${X(n)}" y1="${Y(0)}" y2="${Y(0)}" stroke="#b7cccc" stroke-dasharray="4"/>
+    <path d="${path}" fill="none" stroke="#08786d" stroke-width="2.5"/>`;
+  const gap = Math.ceil(n / 12);
+  line.forEach((v, i) => {
+    const r = i ? rewards[i-1] : 0;
+    const color = r < 0 ? "#b42318" : "#08786d";
+    s += `<circle cx="${X(i)}" cy="${Y(v)}" r="5" fill="#fff" stroke="${color}" stroke-width="2.5">
+      <title>${i ? `Step ${i} to ${places[i-1]}, total ${v}` : "Start"}</title></circle>`;
+    if (i % gap === 0 || i === n) {
+      s += `<text x="${X(i)}" y="228" text-anchor="middle" font-size="11" fill="#7c939e">${i ? "Step " + i : "Start"}</text>`;
+      if (i) s += `<text x="${X(i)}" y="${Y(v)-12}" text-anchor="middle" font-size="12" font-weight="700" fill="${color}">${r > 0 ? "+" : ""}${r}</text>`;
+    }
+  });
+  svg.innerHTML = s;
+}
+window.onresize = draw;
+draw();
+</script>
+"""
+    conditions = f'{result["weather"]}, {result["time_of_day"]}, {result["retreats"]} retreats'
+    for key, val in {
+        "__BG__": "#e3f5ee" if ok else "#fde5e1", "__FG__": "#0b7a54" if ok else "#b42318",
+        "__MODEL__": escape(model),
+        "__OUTCOME__": escape(OUTCOME_LABELS.get(result["outcome"], result["outcome"])),
+        "__CONDITIONS__": escape(conditions), "__RINGS__": rings,
+        "__LINE__": json.dumps(line), "__REWARDS__": json.dumps(rewards),
+        "__PLACES__": json.dumps(places),
+    }.items():
+        html = html.replace(key, val)
+    components.html(html, height=610, scrolling=True)
 
 def navigate(page, mode=None):
     if mode is not None:
@@ -3390,8 +3426,8 @@ elif page == "summary":
         
         render_single_summary(result, model)
 
-        with st.expander("View full delivery log"):
-            show_log(st, result["records"])
+        section_heading(st, "Delivery Log", "Energy and decisions by step")
+        show_log(st, result["records"])
 
         a, b, c = st.columns(3)
         a.button("Back to Live Map", on_click=navigate, args=("tracking", "single"), use_container_width=True)
