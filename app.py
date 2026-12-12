@@ -2382,6 +2382,191 @@ def render_folder_leaderboard(results_dict):
 
     components.html(f'{css}<div class="row-wrap">{cards}</div>{script}', height=300)
 
+def render_compare_dashboard(results_dict):
+    import json
+    colors = {"Q-Learning": "#08786d", "SARSA": "#2f9de0", "A2C": "#7c5cf0",
+              "DQN": "#f0722f", "Random": "#8a9aa5"}
+    data = []
+    for model_name, res in rank_compare_results(results_dict):
+        name = "Random" if model_name == RANDOM_BASELINE else model_name.split(" (")[0]
+        data.append({
+            "name": name, "color": colors.get(name, "#536b78"),
+            "score": int(round(res["score"])), "steps": len(res["records"]),
+            "energy": int(res["initial_battery"] - res["battery"]),
+            "line": [0] + [float(r["Cumulative Score"]) for r in res["records"]],
+        })
+
+    top_score = max(d["score"] for d in data)
+    score_max = max(abs(d["score"]) for d in data) or 1
+    bar_max = max(max(d["steps"], d["energy"]) for d in data) or 1
+
+    score_rows = "".join(
+        f'<div class="hrow"><span>{d["name"]}</span><div class="track">'
+        f'<i class="{"top" if d["score"] == top_score else ""} {"neg" if d["score"] < 0 else ""}" '
+        f'style="width:{abs(d["score"]) / score_max * 100:.1f}%"></i></div>'
+        f'<b>{d["score"]:+}</b></div>'
+        for d in data
+    )
+    columns = "".join(
+        '<div class="col"><div class="pair">'
+        + "".join(
+            f'<div class="slot"><i class="{key}" style="height:{d[key] / bar_max * 85:.1f}%">'
+            f'<b>{d[key]}</b></i></div>' for key in ("steps", "energy"))
+        + f'</div><span>{d["name"]}</span></div>'
+        for d in data
+    )
+
+    html = """
+<style>
+* {box-sizing:border-box;margin:0;padding:0;}
+body {font-family:Inter,system-ui,sans-serif;color:#142c3c;}
+.grid {display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:4px;}
+.card {background:#fff;border:1px solid #e0ebea;border-radius:20px;padding:18px 20px;
+  box-shadow:0 6px 18px rgba(20,44,60,.06);min-width:0;}
+.wide {grid-column:1/-1;}
+h3 {font-size:16px;font-weight:650;margin-bottom:14px;}
+.hrow {display:grid;grid-template-columns:80px 1fr 48px;align-items:center;gap:8px;
+  height:43px;font-size:12px;}
+.hrow b {text-align:right;font-size:13px;}
+.track {height:18px;}
+.track i {display:block;height:100%;min-width:4px;border-radius:6px;background:#cfeae5;}
+.track i.neg {background:#f8d3cd;}
+.track i.top {background:repeating-linear-gradient(120deg,#08786d 0 5px,#3aa598 5px 8px);}
+.cols {display:flex;gap:10px;height:215px;}
+.col {flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:11px;}
+.pair {flex:1;width:100%;display:flex;gap:4px;}
+.slot {flex:1;display:flex;align-items:flex-end;border-radius:9px;
+  background:repeating-linear-gradient(135deg,#eef3f3 0 2px,transparent 2px 8px);}
+.slot i {width:100%;border-radius:9px;display:flex;justify-content:center;padding-top:6px;
+  font-style:normal;font-size:11px;min-height:24px;}
+.steps {background:#113d47;color:#fff;} .energy {background:#8fd5ca;color:#113d47;}
+.key {font-size:11px;font-weight:500;color:#536b78;float:right;}
+.key::before {content:"";display:inline-block;width:9px;height:9px;border-radius:3px;
+  margin:0 5px 0 10px;background:var(--c);}
+.legend {display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;}
+.legend button {border:1px solid #dce8e8;background:#fff;border-radius:99px;padding:5px 11px;
+  font:600 12px Inter,system-ui,sans-serif;color:#142c3c;cursor:pointer;}
+.legend button::before {content:"●";color:var(--c);margin-right:6px;}
+.legend button.off {opacity:.35;}
+#plot {position:relative;}
+#tip {position:absolute;display:none;pointer-events:none;background:#142c3c;color:#fff;
+  border-radius:10px;padding:8px 11px;font-size:11px;line-height:1.6;white-space:nowrap;}
+@media (max-width:700px) {.grid {grid-template-columns:1fr;}}
+</style>
+<div class="grid">
+  <div class="card"><h3>Final score</h3>__ROWS__</div>
+  <div class="card"><h3>Steps vs energy
+    <span class="key" style="--c:#8fd5ca">Energy</span>
+    <span class="key" style="--c:#113d47">Steps</span></h3><div class="cols">__COLS__</div></div>
+  <div class="card wide"><h3>Reward over time</h3><div class="legend"></div>
+    <div id="plot"><svg width="100%" height="220"></svg><div id="tip"></div></div></div>
+</div>
+<script>
+const data = __DATA__, hidden = new Set();
+const svg = document.querySelector("svg"), tip = document.getElementById("tip");
+const all = data.flatMap(d => d.line);
+const lo = Math.min(0, ...all), hi = Math.max(1, ...all);
+const n = Math.max(1, ...data.map(d => d.line.length - 1));
+let W = 0;
+const X = i => 36 + i / n * (W - 48);
+const Y = v => 10 + (hi - v) / (hi - lo) * 180;
+function draw() {
+  W = svg.clientWidth;
+  let s = "";
+  for (let k = 0; k <= 4; k++) {
+    const v = lo + (hi - lo) * k / 4;
+    s += `<line x1="36" x2="${W-12}" y1="${Y(v)}" y2="${Y(v)}" stroke="#edf3f3"/>
+      <text x="0" y="${Y(v)+4}" font-size="10" fill="#8a9aa5">${Math.round(v)}</text>`;
+  }
+  data.forEach((d, j) => {
+    if (hidden.has(j)) return;
+    const path = d.line.map((v, i) => i ? `H${X(i)}V${Y(v)}` : `M${X(0)},${Y(v)}`).join("");
+    s += `<path d="${path}" fill="none" stroke="${d.color}" stroke-width="2.5"/>`;
+  });
+  s += `<text x="36" y="214" font-size="10" fill="#8a9aa5">Step 0</text>
+    <text x="${W-12}" y="214" text-anchor="end" font-size="10" fill="#8a9aa5">Step ${n}</text>`;
+  svg.innerHTML = s;
+}
+data.forEach((d, j) => {
+  const b = document.createElement("button");
+  b.textContent = d.name;
+  b.style.setProperty("--c", d.color);
+  b.onclick = () => {
+    hidden.has(j) ? hidden.delete(j) : hidden.add(j);
+    b.classList.toggle("off");
+    draw();
+  };
+  document.querySelector(".legend").appendChild(b);
+});
+svg.onmousemove = e => {
+  const i = Math.max(0, Math.min(n, Math.round((e.offsetX - 36) / (W - 48) * n)));
+  tip.innerHTML = `<b>Step ${i}</b>` + data.map((d, j) => hidden.has(j) ? "" :
+    `<br><span style="color:${d.color}">●</span> ${d.name}: ${d.line[Math.min(i, d.line.length-1)]}`).join("");
+  tip.style.display = "block";
+  tip.style.top = "10px";
+  tip.style.left = (X(i) > W / 2 ? X(i) - tip.offsetWidth - 10 : X(i) + 10) + "px";
+};
+svg.onmouseleave = () => tip.style.display = "none";
+window.onresize = draw;
+draw();
+</script>
+"""
+    html = (html.replace("__ROWS__", score_rows).replace("__COLS__", columns)
+            .replace("__DATA__", json.dumps(data)))
+    components.html(html, height=670, scrolling=True)
+
+def render_kpi_strip(results_dict):
+    ranked = rank_compare_results(results_dict)
+    best_name, best = ranked[0]
+    done = [(n, r) for n, r in ranked if r["outcome"] == "goal"]
+
+    def signature(r):
+        return (r["outcome"], r["score"], len(r["records"]), r["initial_battery"] - r["battery"])
+
+    winners = [n.split(" (")[0] for n, r in ranked if signature(r) == signature(best)]
+    heading = ("Top tie" if len(winners) > 1 else "Best performer") if done else "Closest attempt"
+    diff = best["score"] - sum(r["score"] for _, r in ranked) / len(ranked)
+
+    if done:
+        fast_name, fast = min(done, key=lambda x: len(x[1]["records"]))
+        steps, steps_note = len(fast["records"]), f'by {fast_name.split(" (")[0]}'
+    else:
+        steps, steps_note = "–", "no deliveries"
+
+    dots = "".join(
+        f'<i class="{"ok" if r["outcome"] == "goal" else "no"}"></i>' for _, r in ranked
+    )
+
+    st.markdown(
+        "<style>"
+        ".kpi{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;background:#fff;border:1px solid #e0ebea;"
+        "border-radius:22px;padding:8px;box-shadow:0 8px 22px rgba(20,44,60,.07);margin:.3rem 0 1rem;}"
+        ".kpi>div{padding:16px 22px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;}"
+        ".kpi>div+div+div{border-left:1px solid #e5eeed;}"
+        ".kpi .win{background:linear-gradient(135deg,#0b8a7d,#075c54);border-radius:16px;color:#fff;}"
+        ".kpi small{font-size:.8rem;opacity:.75;}"
+        ".kpi strong{font-size:2.5rem;font-weight:550;letter-spacing:-.04em;line-height:1.1;}"
+        ".kpi .win strong{font-size:2rem;font-weight:750;}"
+        ".kpi em{font-style:normal;font-size:.76rem;font-weight:650;align-self:flex-start;"
+        "padding:3px 10px;border-radius:8px;background:#e3f5ee;color:#0b7a54;}"
+        ".kpi .win em{background:rgba(255,255,255,.18);color:#fff;}"
+        ".kpi .dots{display:flex;gap:5px;height:22px;align-items:center;}"
+        ".kpi .dots i{width:26px;height:8px;border-radius:9px;}"
+        ".kpi .ok{background:#22a57a;}.kpi .no{background:#f08a7b;}"
+        "@media(max-width:760px){.kpi{grid-template-columns:1fr 1fr;}.kpi>div+div+div{border-left:0;}}"
+        "</style>"
+        '<div class="kpi">'
+        f'<div class="win"><small>🏆 {heading}</small><strong>{escape(" & ".join(winners))}</strong>'
+        f'<em>{OUTCOME_LABELS.get(best["outcome"], best["outcome"])}</em></div>'
+        f'<div><small>Highest score</small><strong>{max(r["score"] for _, r in ranked):+.0f}</strong>'
+        f'<em>Winner {diff:+.0f} vs average</em></div>'
+        f'<div><small>Fewest steps</small><strong>{steps}</strong><em>{escape(steps_note)}</em></div>'
+        f'<div><small>Completed deliveries</small><strong>{len(done)} / {len(ranked)}</strong>'
+        f'<span class="dots">{dots}</span></div>'
+        "</div>",
+        unsafe_allow_html=True,
+    )
+
 def navigate(page, mode=None):
     if mode is not None:
         st.session_state.campus_mode = mode
@@ -3096,30 +3281,15 @@ elif page == "summary":
             st, env.node_names[start], env.node_names[target],
             extra=f'{len(compare_results)} models evaluated',
         )
-        compare_winner_callout(compare_results)
+
+        render_kpi_strip(compare_results)
 
         ranked = rank_compare_results(compare_results)
-        success_count = sum(1 for _, r in ranked if r["outcome"] == "goal")
-        best_score = max(r["score"] for _, r in ranked)
-        fewest_steps = min(len(r["records"]) for _, r in ranked)
-
-        a, b, c, d = st.columns(4)
-        a.metric("Models Compared", len(ranked))
-        b.metric("Completed Deliveries", f"{success_count} / {len(ranked)}")
-        c.metric("Highest Score", f"{best_score:+} pts")
-        d.metric("Fewest Steps", fewest_steps)
 
         with st.container(border=True, key="compare_table"):
-            section_heading(st, "Performance Leaderboard", "Click a folder to see its full results")
             render_folder_leaderboard(compare_results)
 
-        with st.container(border=True, key="compare_charts"):
-            section_heading(st, "Visual Comparison", "Score, efficiency, and step-by-step trajectory")
-            fig = draw_compare_charts(compare_results)
-            try:
-                st.pyplot(fig, use_container_width=True)
-            finally:
-                plt.close(fig)
+        render_compare_dashboard(compare_results)
 
         with st.container(border=True, key="compare_logs"):
             section_heading(st, "Detailed Logs by Model", "Inspect each model's route and decisions")
